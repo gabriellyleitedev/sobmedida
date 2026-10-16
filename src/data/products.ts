@@ -14,7 +14,19 @@ export type Product = {
   details: string[]
   accent: string
   image: string
+  // Materiais oferecidos para o produto (vazio = não se aplica)
+  materials: string[]
+  // Opções de vidro; ausente = sem vidro, uma única opção = vidro fixo
+  glassOptions?: string[]
 }
+
+// Preferência do cliente; a equipe confirma o vidro indicado para o vão
+const glassPreferences = [
+  'Comum (float)',
+  'Temperado',
+  'Laminado',
+  'A definir com a equipe',
+]
 
 export const products: Product[] = [
   {
@@ -26,6 +38,8 @@ export const products: Product[] = [
     details: ['Abertura deslizante', 'Sob medida', 'Alumínio'],
     accent: 'window',
     image: windowSliding,
+    materials: ['Alumínio'],
+    glassOptions: glassPreferences,
   },
   {
     id: 2,
@@ -36,6 +50,8 @@ export const products: Product[] = [
     details: ['Alta ventilação', 'Sob medida', 'Alumínio'],
     accent: 'awning',
     image: windowAwning,
+    materials: ['Alumínio'],
+    glassOptions: glassPreferences,
   },
   {
     id: 3,
@@ -46,6 +62,8 @@ export const products: Product[] = [
     details: ['Grandes vãos', 'Sob medida', 'Alumínio'],
     accent: 'sliding-door',
     image: doorSliding,
+    materials: ['Alumínio'],
+    glassOptions: glassPreferences,
   },
   {
     id: 4,
@@ -56,6 +74,8 @@ export const products: Product[] = [
     details: ['Abertura tradicional', 'Sob medida', 'Alumínio'],
     accent: 'door',
     image: doorSwing,
+    materials: ['Alumínio'],
+    glassOptions: [...glassPreferences, 'Sem vidro (porta fechada)'],
   },
   {
     id: 5,
@@ -66,5 +86,7 @@ export const products: Product[] = [
     details: ['Vidro temperado', 'Sob medida', 'Acabamento premium'],
     accent: 'bathroom',
     image: bathroomBox,
+    materials: [],
+    glassOptions: ['Vidro temperado'],
   },
 ]

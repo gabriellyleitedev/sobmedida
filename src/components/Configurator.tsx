@@ -33,6 +33,7 @@ type FormData = {
   quantity: number
   material: string
   color: string
+  glass: string
   city: string
   name: string
   phone: string
@@ -49,8 +50,9 @@ const initialForm: FormData = {
   width: '',
   height: '',
   quantity: 1,
-  material: 'Alumínio',
+  material: '',
   color: 'Preto',
+  glass: '',
   city: '',
   name: '',
   phone: '',
@@ -59,8 +61,6 @@ const initialForm: FormData = {
 }
 
 const steps = ['Configuração', 'Seus dados', 'Revisão']
-
-const materials = ['Alumínio', 'PVC', 'Madeira']
 
 const colors = [
   { name: 'Preto', swatch: '#1c1c1e' },
@@ -105,9 +105,18 @@ const COMPANY_WHATSAPP = digits(import.meta.env.VITE_WHATSAPP_NUMBER ?? '')
 const whatsappLink = (text: string) =>
   `https://wa.me/${COMPANY_WHATSAPP}?text=${encodeURIComponent(text)}`
 
+// código curto que identifica a solicitação na conversa do WhatsApp
+const createRequestCode = () =>
+  `EP-${Date.now().toString(36).slice(-5).toUpperCase()}`
+
 export function Configurator({ product, onClose }: ConfiguratorProps) {
   const [step, setStep] = useState(0)
-  const [form, setForm] = useState<FormData>(initialForm)
+  // material e vidro únicos já vêm definidos pelo produto
+  const [form, setForm] = useState<FormData>(() => ({
+    ...initialForm,
+    material: product.materials.length === 1 ? product.materials[0] : '',
+    glass: product.glassOptions?.length === 1 ? product.glassOptions[0] : '',
+  }))
   const [references, setReferences] = useState<Reference[]>([])
   const [attempted, setAttempted] = useState(false)
   const [protocol, setProtocol] = useState<string | null>(null)
@@ -161,13 +170,24 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
     scrollToTop()
   }
 
+  const glassOptions = product.glassOptions ?? []
+
   const missing: Partial<Record<keyof FormData, boolean>> =
     step === 0
-      ? { width: !Number(form.width), height: !Number(form.height) }
+      ? {
+          width: !Number(form.width),
+          height: !Number(form.height),
+          material: product.materials.length > 1 && !form.material,
+          glass: glassOptions.length > 1 && !form.glass,
+          city: !form.city.trim(),
+        }
       : step === 1
         ? {
             name: !form.name.trim(),
             phone: digits(form.phone).length < 10,
+            email:
+              Boolean(form.email.trim()) &&
+              !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()),
           }
         : {}
 
@@ -178,6 +198,17 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
   function handleContinue() {
     if (hasMissing) {
       setAttempted(true)
+
+      // leva o cliente ao primeiro campo destacado (no celular ele fica fora da tela)
+      requestAnimationFrame(() => {
+        const invalid = document.querySelector<HTMLElement>(
+          '[role="dialog"] [aria-invalid="true"]',
+        )
+        invalid?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        if (invalid instanceof HTMLInputElement) {
+          invalid.focus({ preventScroll: true })
+        }
+      })
       return
     }
 
@@ -190,31 +221,29 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
       `*Nova solicitação de orçamento — ${code}*`,
       '',
       `*Produto:* ${product.name} (${product.category})`,
-      `*Medidas:* ${measures}`,
-      `*Quantidade:* ${units}`,
-      `*Material:* ${form.material}`,
-      `*Cor:* ${form.color}`,
-      `*Cidade:* ${form.city || '—'}`,
+      ...reviewRows.map((row) => `*${row.label}:* ${row.value}`),
     ]
 
+    // as fotos ficam só no navegador do cliente; ele as envia na conversa
     if (references.length > 0)
-      lines.push(`*Referências:* ${references.length} foto(s) anexadas no site`)
-    if (form.notes) lines.push(`*Observações:* ${form.notes}`)
+      lines.push(
+        `*Fotos de referência:* ${references.length} (envio as imagens a seguir nesta conversa)`,
+      )
+    if (form.notes.trim()) lines.push(`*Observações:* ${form.notes.trim()}`)
 
     lines.push(
       '',
       '*Contato*',
-      `Nome: ${form.name}`,
+      `Nome: ${form.name.trim()}`,
       `WhatsApp: ${form.phone}`,
     )
-    if (form.email) lines.push(`E-mail: ${form.email}`)
+    if (form.email.trim()) lines.push(`E-mail: ${form.email.trim()}`)
 
     return lines.join('\n')
   }
 
   function handleSubmit() {
-    const suffix = Date.now().toString(36).slice(-5).toUpperCase()
-    const code = `EP-${suffix}`
+    const code = createRequestCode()
 
     // abre dentro do clique para não ser barrado pelo bloqueador de pop-up
     window.open(whatsappLink(buildRequestMessage(code)), '_blank', 'noopener')
@@ -247,20 +276,29 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
   const measures = `${formatMeasure(form.width)} × ${formatMeasure(form.height)} mm`
   const units = `${pad(form.quantity)} ${form.quantity === 1 ? 'unidade' : 'unidades'}`
 
+  const finish = [form.material, form.color, form.glass]
+    .filter(Boolean)
+    .join(' · ')
+
   const summary = [
     { label: 'Medidas', value: measures },
     { label: 'Quantidade', value: units },
-    { label: 'Acabamento', value: `${form.material} · ${form.color}` },
-    { label: 'Cidade', value: form.city || '—' },
+    { label: 'Acabamento', value: finish },
+    { label: 'Cidade', value: form.city.trim() || '—' },
   ]
 
-  // na revisão, cada especificação ganha sua própria linha
+  // na revisão (e na mensagem do WhatsApp), cada especificação ganha sua
+  // própria linha; só entram os campos que se aplicam ao produto
   const reviewRows = [
     { label: 'Dimensões', value: measures },
     { label: 'Quantidade', value: units },
-    { label: 'Material', value: form.material },
-    { label: 'Cor', value: form.color },
-    { label: 'Cidade', value: form.city || '—' },
+    ...(form.material ? [{ label: 'Material', value: form.material }] : []),
+    {
+      label: product.materials.length > 0 ? 'Cor' : 'Cor dos perfis',
+      value: form.color,
+    },
+    ...(form.glass ? [{ label: 'Vidro', value: form.glass }] : []),
+    { label: 'Cidade', value: form.city.trim() },
   ]
 
   /* ---------------------------------------------------------------- */
@@ -335,34 +373,61 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         </div>
       </Block>
 
-      <Block number="02" title="Acabamento" text="Material e cor dos perfis.">
-        <FieldLabel>Material</FieldLabel>
+      <Block
+        number="02"
+        title="Acabamento"
+        text={
+          product.materials.length > 0
+            ? 'Material, cor dos perfis e vidro.'
+            : 'Cor dos perfis e vidro.'
+        }
+      >
+        {product.materials.length > 0 && (
+          <>
+            <FieldLabel>Material</FieldLabel>
 
-        <div className="mt-3 flex w-fit rounded-full bg-white p-1 ring-1 ring-black/5">
-          {materials.map((material) => (
-            <button
-              key={material}
-              type="button"
-              onClick={() => updateField('material', material)}
-              className={`relative rounded-full px-5 py-2.5 text-sm transition-colors duration-300 ${
-                form.material === material
-                  ? 'text-white'
-                  : 'text-zinc-500 hover:text-zinc-950'
-              }`}
-            >
-              {form.material === material && (
-                <motion.span
-                  layoutId="material-pill"
-                  transition={{ type: 'spring', stiffness: 400, damping: 34 }}
-                  className="absolute inset-0 rounded-full bg-zinc-950"
-                />
-              )}
-              <span className="relative">{material}</span>
-            </button>
-          ))}
-        </div>
+            {product.materials.length === 1 ? (
+              <FixedOption value={product.materials[0]} />
+            ) : (
+              <div
+                aria-invalid={isInvalid('material')}
+                className={`mt-3 flex w-fit rounded-full bg-white p-1 ring-1 ${
+                  isInvalid('material') ? 'ring-red-500' : 'ring-black/5'
+                }`}
+              >
+                {product.materials.map((material) => (
+                  <button
+                    key={material}
+                    type="button"
+                    onClick={() => updateField('material', material)}
+                    className={`relative rounded-full px-5 py-2.5 text-sm transition-colors duration-300 ${
+                      form.material === material
+                        ? 'text-white'
+                        : 'text-zinc-500 hover:text-zinc-950'
+                    }`}
+                  >
+                    {form.material === material && (
+                      <motion.span
+                        layoutId="material-pill"
+                        transition={{
+                          type: 'spring',
+                          stiffness: 400,
+                          damping: 34,
+                        }}
+                        className="absolute inset-0 rounded-full bg-zinc-950"
+                      />
+                    )}
+                    <span className="relative">{material}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
 
-        <FieldLabel className="mt-8">Cor</FieldLabel>
+        <FieldLabel className={product.materials.length > 0 ? 'mt-8' : ''}>
+          {product.materials.length > 0 ? 'Cor' : 'Cor dos perfis'}
+        </FieldLabel>
 
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {colors.map((color) => {
@@ -390,12 +455,58 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
             )
           })}
         </div>
+
+        {glassOptions.length > 0 && (
+          <>
+            <FieldLabel className="mt-8">Vidro</FieldLabel>
+
+            {glassOptions.length === 1 ? (
+              <FixedOption value={glassOptions[0]} />
+            ) : (
+              <>
+                <div
+                  aria-invalid={isInvalid('glass')}
+                  className={`mt-3 flex flex-wrap gap-2 rounded-2xl ${
+                    isInvalid('glass') ? 'ring-2 ring-red-500 ring-offset-4 ring-offset-[#f5f5f3]' : ''
+                  }`}
+                >
+                  {glassOptions.map((glass) => {
+                    const active = form.glass === glass
+
+                    return (
+                      <button
+                        key={glass}
+                        type="button"
+                        onClick={() => updateField('glass', glass)}
+                        aria-pressed={active}
+                        className={`rounded-full px-4 py-2.5 text-sm ring-1 transition-all duration-300 ${
+                          active
+                            ? 'bg-zinc-950 text-white ring-zinc-950'
+                            : 'bg-white text-zinc-600 ring-black/5 hover:ring-black/20'
+                        }`}
+                      >
+                        {glass}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <p className="mt-3 text-xs text-zinc-400">
+                  É a sua preferência. A equipe confirma o vidro indicado para
+                  o vão.
+                </p>
+              </>
+            )}
+          </>
+        )}
       </Block>
 
       <Block number="03" title="Local do projeto" text="Cidade onde será feita a instalação.">
         <LineInput
           value={form.city}
           placeholder="São Paulo - SP"
+          autoComplete="address-level2"
+          invalid={isInvalid('city')}
           onChange={(value) => updateField('city', value)}
         />
       </Block>
@@ -405,6 +516,10 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         title="Alguma referência?"
         text="Fotos do local ou de inspirações ajudam nossa equipe. Opcional."
       >
+        <p className="mb-4 rounded-2xl bg-white/70 px-4 py-3 text-xs leading-5 text-zinc-500 ring-1 ring-black/5">
+          As imagens aparecem só aqui, como prévia, e não são enviadas
+          automaticamente. Depois de abrir o WhatsApp, anexe-as na conversa.
+        </p>
         <div className="grid grid-cols-3 gap-3">
           {references.map((reference) => (
             <motion.div
@@ -513,6 +628,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
             placeholder="voce@email.com"
             type="email"
             autoComplete="email"
+            invalid={isInvalid('email')}
             onChange={(value) => updateField('email', value)}
           />
         </div>
@@ -529,7 +645,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
       <StepIntro
         eyebrow="Etapa 03"
         title="Confira seu projeto."
-        text="É exatamente isso que nossa equipe vai receber."
+        text="Estas informações vão na mensagem do WhatsApp para a nossa equipe."
       />
 
       <div className="mt-12 overflow-hidden rounded-[2rem] bg-white shadow-[0_40px_100px_-50px_rgba(0,0,0,0.35)] ring-1 ring-black/5">
@@ -559,7 +675,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
 
             {references.length > 0 && (
               <ReviewRow
-                label="Referências"
+                label="Fotos (envie no WhatsApp)"
                 value={
                   <span className="flex justify-end gap-2">
                     {references.map((reference) => (
@@ -575,8 +691,15 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
               />
             )}
 
-            {form.notes && (
-              <ReviewRow label="Observações" value={form.notes} />
+            {form.notes.trim() && (
+              <ReviewRow
+                label="Observações"
+                value={
+                  <span className="whitespace-pre-line break-words">
+                    {form.notes.trim()}
+                  </span>
+                }
+              />
             )}
           </dl>
 
@@ -588,7 +711,9 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
               <p className="mt-3 font-medium">{form.name}</p>
               <p className="mt-1 text-sm text-zinc-500">{form.phone}</p>
               {form.email && (
-                <p className="mt-1 text-sm text-zinc-500">{form.email}</p>
+                <p className="mt-1 break-all text-sm text-zinc-500">
+                  {form.email}
+                </p>
               )}
             </div>
             <EditButton onClick={() => goTo(1)} />
@@ -599,15 +724,16 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
             onClick={handleSubmit}
             className="group mt-10 flex w-full items-center justify-center gap-3 rounded-full bg-zinc-950 py-4 text-sm font-medium text-white transition-colors duration-300 hover:bg-zinc-800"
           >
-            Solicitar orçamento
+            Enviar pelo WhatsApp
             <ArrowRight
               size={16}
               className="transition-transform duration-500 group-hover:translate-x-1"
             />
           </button>
 
-          <p className="mt-4 text-center text-xs text-zinc-400">
-            Sem compromisso. O retorno chega pelo WhatsApp informado.
+          <p className="mt-4 text-center text-xs leading-5 text-zinc-400">
+            Sem compromisso. Abrimos o WhatsApp com a mensagem pronta: a
+            solicitação chega à equipe quando você tocar em enviar.
           </p>
         </div>
       </div>
@@ -630,16 +756,16 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
       </motion.div>
 
       <p className="mt-10 text-xs font-semibold uppercase tracking-[0.25em] text-zinc-400">
-        Protocolo {protocol}
+        Solicitação {protocol}
       </p>
 
       <h2 className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.045em] sm:text-5xl">
-        Seu projeto foi recebido.
+        Falta só enviar no WhatsApp.
       </h2>
 
       <p className="mt-6 max-w-md text-base leading-7 text-zinc-500">
-        Recebemos as informações da sua solicitação. Nossa equipe entrará em
-        contato para continuar o orçamento.
+        Abrimos o WhatsApp com a sua solicitação já escrita. Confira a mensagem
+        e toque em enviar para que ela chegue à nossa equipe.
       </p>
 
       {/* representação compacta do projeto enviado */}
@@ -660,8 +786,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
             {measures} · {units}
           </p>
           <p className="mt-0.5 text-sm text-zinc-500">
-            {form.material} · {form.color}
-            {form.city && ` · ${form.city}`}
+            {finish} · {form.city.trim()}
           </p>
         </div>
       </motion.div>
@@ -673,9 +798,11 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         className="mt-12 border-t border-zinc-200"
       >
         {[
-          ['Agora', 'Sua solicitação está com nossa equipe.'],
-          ['Em breve', `Falamos com você pelo WhatsApp ${form.phone}.`],
-          ['Depois', 'Confirmamos as medidas e enviamos o orçamento final.'],
+          ['Agora', 'Toque em enviar na conversa aberta no WhatsApp.'],
+          ...(references.length > 0
+            ? [['Fotos', 'Anexe as imagens de referência na mesma conversa.']]
+            : []),
+          ['Depois', `Nossa equipe responde pelo WhatsApp ${form.phone}, confirma as medidas e envia o orçamento final.`],
         ].map(([when, what], index) => (
           <li
             key={when}
@@ -700,7 +827,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
             rel="noopener noreferrer"
             className="font-medium text-zinc-950 underline underline-offset-4"
           >
-            Enviar a solicitação novamente
+            Abrir a mensagem novamente
           </a>
         </p>
       )}
@@ -902,9 +1029,10 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0 }}
-                        className="hidden text-xs text-red-600 sm:block"
+                        role="alert"
+                        className="text-center text-xs leading-4 text-red-600"
                       >
-                        Preencha os campos destacados.
+                        Revise os campos destacados.
                       </motion.p>
                     )}
                   </AnimatePresence>
@@ -1099,6 +1227,16 @@ function StepperButton({
     >
       {children}
     </button>
+  )
+}
+
+// opção única definida pelo produto: exibida, mas não editável
+function FixedOption({ value }: { value: string }) {
+  return (
+    <p className="mt-3 flex w-fit items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm ring-1 ring-black/5">
+      <span className="font-medium">{value}</span>
+      <span className="text-xs text-zinc-400">padrão deste produto</span>
+    </p>
   )
 }
 
