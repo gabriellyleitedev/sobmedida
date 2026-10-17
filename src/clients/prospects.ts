@@ -103,7 +103,7 @@ const catalogs: Record<string, Item[]> = {
   solid: [
     item('sliding-door', 'Envidraçamento de sacada Allglass Premium', 'Sacadas', 'Painéis de vidro em perfis de alumínio estrutural, com abertura total, manual ou automatizada.', ['Allglass Premium', 'Manual ou automatizado', 'Alumínio estrutural'], { image: balconyGlass, materials: ['Alumínio estrutural'], glassOptions: ['Temperado', 'Laminado', 'Acústico', 'A definir com a equipe'] }),
     item('window', 'Envidraçamento com isolamento acústico', 'Sacadas', 'Para sacadas voltadas para avenidas e ruas movimentadas.', ['Isolamento acústico', 'Allglass Premium', 'Alumínio estrutural'], { materials: ['Alumínio estrutural'], glassOptions: ['Acústico'] }),
-    item('window', 'Persianas', 'Persianas', 'Controle de luz e privacidade no mesmo projeto do envidraçamento.', ['Sob medida', 'Controle de luz', 'Instalação'], { image: windowBlinds, materials: [], glassOptions: undefined }),
+    item('window', 'Persiana rolo tela solar', 'Persianas', 'Ocupa um espaço mínimo e controla a luz no mesmo projeto do envidraçamento.', ['Tela solar', 'Rolo', 'Sob medida'], { image: windowBlinds, materials: [], glassOptions: undefined }),
     item('awning', 'Esquadrias de alumínio', 'Janelas', 'Esquadrias de alto padrão no mesmo projeto do envidraçamento.', ['Alto padrão', 'Sob medida', 'Alumínio']),
   ],
 }

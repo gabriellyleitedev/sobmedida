@@ -37,9 +37,42 @@ function doPost(e) {
     )
 
     sheet.appendRow(row)
+    notify(sheetName, data)
   } finally {
     lock.releaseLock()
   }
 
   return ContentService.createTextOutput('ok')
+}
+
+// Avisa por e-mail (para a conta dona da planilha): todo orçamento enviado e
+// a primeira visita de cada empresa no dia, para não lotar a caixa de entrada.
+function notify(sheetName, data) {
+  const empresa = data.Empresa || 'sem empresa'
+  const hora = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'HH:mm')
+  const link = SpreadsheetApp.getActiveSpreadsheet().getUrl()
+
+  if (sheetName === SHEET_NAME) {
+    MailApp.sendEmail(
+      Session.getEffectiveUser().getEmail(),
+      `Orçamento enviado: ${empresa} (${hora})`,
+      `Alguém fez um pedido pelo link de ${empresa}.\n\n` +
+        Object.keys(data).map((key) => `${key}: ${data[key]}`).join('\n') +
+        `\n\nPlanilha: ${link}`,
+    )
+    return
+  }
+
+  const dia = Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd')
+  const props = PropertiesService.getScriptProperties()
+  const key = `aviso:${empresa}:${dia}`
+  if (props.getProperty(key)) return
+  props.setProperty(key, '1')
+
+  MailApp.sendEmail(
+    Session.getEffectiveUser().getEmail(),
+    `${empresa} abriu a demo agora (${hora})`,
+    `O link de ${empresa} foi aberto às ${hora} (${data.Dispositivo || ''}).\n` +
+      `Boa hora para mandar mensagem e continuar a conversa.\n\nPlanilha: ${link}`,
+  )
 }

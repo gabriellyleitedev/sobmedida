@@ -4,7 +4,7 @@
 // O registro acontece quando o cliente clica em "Enviar pelo WhatsApp": indica
 // intenção de enviar, não a confirmação de que a mensagem saiu do WhatsApp.
 
-import { client, leadsWebhook } from '../clients'
+import { brandName, client, leadsWebhook } from '../clients'
 
 export type LeadRow = Record<string, string | number>
 
@@ -16,7 +16,7 @@ function send(row: LeadRow) {
     method: 'POST',
     mode: 'no-cors',
     keepalive: true,
-    body: JSON.stringify({ Empresa: client.slug, ...row }),
+    body: JSON.stringify({ Empresa: brandName, ...row }),
   }).catch(() => {
     // falha no registro não pode atrapalhar o envio pelo WhatsApp
   })
