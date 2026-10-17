@@ -19,4 +19,5 @@ export const prospects: ClientConfig[] = [
   prospect('structta', 'Structta', 'Esquadrias'),
   prospect('scf', 'SCF', 'Esquadrias'),
   prospect('gutierrez', 'Gutierrez', 'Esquadrias'),
+  prospect('solid', 'SOLID', 'Envidraçamentos'),
 ]
