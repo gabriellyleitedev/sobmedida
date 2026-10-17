@@ -1,4 +1,5 @@
 // Cliente de demonstração (marca fictícia). Serve de modelo para novos clientes.
+// Os valores de priceRange são exemplos para a apresentação, não tabela real.
 
 import windowSliding from '../../assets/products/window-sliding.jpg'
 import windowAwning from '../../assets/products/window-awning.jpg'
@@ -33,6 +34,7 @@ export const esquadriasPrime: ClientConfig = {
         'Uma solução elegante para ampliar a entrada de luz e aproveitar melhor os ambientes.',
       details: ['Abertura deslizante', 'Sob medida', 'Alumínio'],
       accent: 'window',
+      priceRange: { minPerM2: 900, maxPerM2: 1400 },
       image: windowSliding,
       materials: ['Alumínio'],
       glassOptions: glassPreferences,
@@ -45,6 +47,7 @@ export const esquadriasPrime: ClientConfig = {
         'Abertura projetante para ambientes que precisam de ventilação e praticidade.',
       details: ['Alta ventilação', 'Sob medida', 'Alumínio'],
       accent: 'awning',
+      priceRange: { minPerM2: 1000, maxPerM2: 1500 },
       image: windowAwning,
       materials: ['Alumínio'],
       glassOptions: glassPreferences,
@@ -57,6 +60,7 @@ export const esquadriasPrime: ClientConfig = {
         'Grandes vãos, linhas limpas e integração entre ambientes internos e externos.',
       details: ['Grandes vãos', 'Sob medida', 'Alumínio'],
       accent: 'sliding-door',
+      priceRange: { minPerM2: 1000, maxPerM2: 1600 },
       image: doorSliding,
       materials: ['Alumínio'],
       glassOptions: glassPreferences,
@@ -69,6 +73,7 @@ export const esquadriasPrime: ClientConfig = {
         'Uma solução clássica com acabamento contemporâneo para diferentes projetos.',
       details: ['Abertura tradicional', 'Sob medida', 'Alumínio'],
       accent: 'door',
+      priceRange: { minPerM2: 1100, maxPerM2: 1700 },
       image: doorSwing,
       materials: ['Alumínio'],
       glassOptions: [...glassPreferences, 'Sem vidro (porta fechada)'],
@@ -81,6 +86,7 @@ export const esquadriasPrime: ClientConfig = {
         'Projeto sob medida pensado para aproveitar o espaço com leveza e funcionalidade.',
       details: ['Vidro temperado', 'Sob medida', 'Acabamento premium'],
       accent: 'bathroom',
+      priceRange: { minPerM2: 450, maxPerM2: 700 },
       image: bathroomBox,
       materials: [],
       glassOptions: ['Vidro temperado'],
