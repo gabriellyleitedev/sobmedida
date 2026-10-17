@@ -34,6 +34,14 @@ type FormData = {
   material: string
   color: string
   glass: string
+  workType: string
+  installation: string
+  timeline: string
+  cep: string
+  street: string
+  number: string
+  complement: string
+  district: string
   city: string
   name: string
   phone: string
@@ -53,6 +61,14 @@ const initialForm: FormData = {
   material: '',
   color: 'Preto',
   glass: '',
+  workType: '',
+  installation: '',
+  timeline: '',
+  cep: '',
+  street: '',
+  number: '',
+  complement: '',
+  district: '',
   city: '',
   name: '',
   phone: '',
@@ -61,6 +77,14 @@ const initialForm: FormData = {
 }
 
 const steps = ['Configuração', 'Seus dados', 'Revisão']
+
+const workTypes = ['Construção nova', 'Reforma', 'Troca de esquadria existente']
+
+const installationOptions = ['Com instalação', 'Só fornecimento', 'Ainda não sei']
+
+const timelines = ['Imediato', 'Até 30 dias', '1 a 3 meses', 'Só pesquisando']
+
+type CepStatus = 'idle' | 'loading' | 'found' | 'error'
 
 const colors = [
   { name: 'Preto', swatch: '#1c1c1e' },
@@ -95,6 +119,11 @@ function formatPhone(value: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
 }
 
+function formatCep(value: string) {
+  const d = digits(value).slice(0, 8)
+  return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d
+}
+
 const formatMeasure = (value: string) =>
   value ? Number(value).toLocaleString('pt-BR') : '—'
 
@@ -120,6 +149,8 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
   const [references, setReferences] = useState<Reference[]>([])
   const [attempted, setAttempted] = useState(false)
   const [protocol, setProtocol] = useState<string | null>(null)
+  const [cepStatus, setCepStatus] = useState<CepStatus>('idle')
+  const lastCepRef = useRef('')
 
   const overlayRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLElement>(null)
@@ -159,6 +190,49 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
     setForm((current) => ({ ...current, [field]: value }))
   }
 
+  // com o CEP completo, o ViaCEP preenche rua, bairro e cidade; se falhar,
+  // o cliente continua preenchendo à mão
+  async function handleCep(value: string) {
+    const cep = formatCep(value)
+    updateField('cep', cep)
+
+    const clean = digits(cep)
+    lastCepRef.current = clean
+
+    if (clean.length !== 8) {
+      setCepStatus('idle')
+      return
+    }
+
+    setCepStatus('loading')
+
+    try {
+      const response = await fetch(`https://viacep.com.br/ws/${clean}/json/`)
+      const data = await response.json()
+
+      // ignora respostas de um CEP que já foi alterado
+      if (lastCepRef.current !== clean) return
+
+      if (!response.ok || data.erro) {
+        setCepStatus('error')
+        return
+      }
+
+      setForm((current) => ({
+        ...current,
+        street: data.logradouro || current.street,
+        district: data.bairro || current.district,
+        city: data.localidade
+          ? `${data.localidade} - ${data.uf}`
+          : current.city,
+      }))
+      setCepStatus('found')
+      document.getElementById('endereco-numero')?.focus()
+    } catch {
+      if (lastCepRef.current === clean) setCepStatus('error')
+    }
+  }
+
   function scrollToTop() {
     overlayRef.current?.scrollTo({ top: 0 })
     panelRef.current?.scrollTo({ top: 0 })
@@ -179,7 +253,9 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
           height: !Number(form.height),
           material: product.materials.length > 1 && !form.material,
           glass: glassOptions.length > 1 && !form.glass,
-          city: !form.city.trim(),
+          workType: !form.workType,
+          installation: !form.installation,
+          timeline: !form.timeline,
         }
       : step === 1
         ? {
@@ -188,6 +264,11 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
             email:
               Boolean(form.email.trim()) &&
               !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()),
+            cep: digits(form.cep).length !== 8,
+            street: !form.street.trim(),
+            number: !form.number.trim(),
+            district: !form.district.trim(),
+            city: !form.city.trim(),
           }
         : {}
 
@@ -280,6 +361,16 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
     .filter(Boolean)
     .join(' · ')
 
+  const address = [
+    `${form.street.trim()}, ${form.number.trim()}`,
+    form.complement.trim(),
+    form.district.trim(),
+    form.city.trim(),
+    form.cep && `CEP ${form.cep}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
   const summary = [
     { label: 'Medidas', value: measures },
     { label: 'Quantidade', value: units },
@@ -298,7 +389,10 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
       value: form.color,
     },
     ...(form.glass ? [{ label: 'Vidro', value: form.glass }] : []),
-    { label: 'Cidade', value: form.city.trim() },
+    { label: 'Tipo de obra', value: form.workType },
+    { label: 'Instalação', value: form.installation },
+    { label: 'Prazo', value: form.timeline },
+    { label: 'Endereço da obra', value: address },
   ]
 
   /* ---------------------------------------------------------------- */
@@ -464,32 +558,12 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
               <FixedOption value={glassOptions[0]} />
             ) : (
               <>
-                <div
-                  aria-invalid={isInvalid('glass')}
-                  className={`mt-3 flex flex-wrap gap-2 rounded-2xl ${
-                    isInvalid('glass') ? 'ring-2 ring-red-500 ring-offset-4 ring-offset-[#f5f5f3]' : ''
-                  }`}
-                >
-                  {glassOptions.map((glass) => {
-                    const active = form.glass === glass
-
-                    return (
-                      <button
-                        key={glass}
-                        type="button"
-                        onClick={() => updateField('glass', glass)}
-                        aria-pressed={active}
-                        className={`rounded-full px-4 py-2.5 text-sm ring-1 transition-all duration-300 ${
-                          active
-                            ? 'bg-zinc-950 text-white ring-zinc-950'
-                            : 'bg-white text-zinc-600 ring-black/5 hover:ring-black/20'
-                        }`}
-                      >
-                        {glass}
-                      </button>
-                    )
-                  })}
-                </div>
+                <PillGroup
+                  options={glassOptions}
+                  value={form.glass}
+                  invalid={isInvalid('glass')}
+                  onChange={(value) => updateField('glass', value)}
+                />
 
                 <p className="mt-3 text-xs text-zinc-400">
                   É a sua preferência. A equipe confirma o vidro indicado para
@@ -501,13 +575,33 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         )}
       </Block>
 
-      <Block number="03" title="Local do projeto" text="Cidade onde será feita a instalação.">
-        <LineInput
-          value={form.city}
-          placeholder="São Paulo - SP"
-          autoComplete="address-level2"
-          invalid={isInvalid('city')}
-          onChange={(value) => updateField('city', value)}
+      <Block
+        number="03"
+        title="Sobre a obra"
+        text="Contexto que ajuda nossa equipe a preparar o orçamento."
+      >
+        <FieldLabel>Tipo de obra</FieldLabel>
+        <PillGroup
+          options={workTypes}
+          value={form.workType}
+          invalid={isInvalid('workType')}
+          onChange={(value) => updateField('workType', value)}
+        />
+
+        <FieldLabel className="mt-8">Instalação</FieldLabel>
+        <PillGroup
+          options={installationOptions}
+          value={form.installation}
+          invalid={isInvalid('installation')}
+          onChange={(value) => updateField('installation', value)}
+        />
+
+        <FieldLabel className="mt-8">Prazo desejado</FieldLabel>
+        <PillGroup
+          options={timelines}
+          value={form.timeline}
+          invalid={isInvalid('timeline')}
+          onChange={(value) => updateField('timeline', value)}
         />
       </Block>
 
@@ -592,7 +686,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
       <StepIntro
         eyebrow="Etapa 02"
         title="Para onde enviamos o retorno?"
-        text="Usamos esses dados apenas para dar continuidade ao seu orçamento."
+        text="Seu contato e o endereço da obra. Usamos esses dados apenas para dar continuidade ao seu orçamento."
       />
 
       <div className="mt-14 space-y-10">
@@ -631,6 +725,98 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
             invalid={isInvalid('email')}
             onChange={(value) => updateField('email', value)}
           />
+        </div>
+      </div>
+
+      <div className="mt-16 border-t border-zinc-200 pt-8">
+        <h4 className="text-lg font-semibold tracking-[-0.02em]">
+          Endereço da obra
+        </h4>
+        <p className="mt-1 text-sm text-zinc-500">
+          Onde será feita a instalação. Digite o CEP para preencher o resto.
+        </p>
+
+        <div className="mt-10 grid grid-cols-[1fr_7rem] gap-x-6 gap-y-10 sm:grid-cols-[1fr_9rem]">
+          <div>
+            <FieldLabel>CEP</FieldLabel>
+            <LineInput
+              value={form.cep}
+              placeholder="00000-000"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              invalid={isInvalid('cep')}
+              onChange={handleCep}
+            />
+            <p
+              aria-live="polite"
+              className={`mt-2 min-h-4 text-xs ${
+                cepStatus === 'error' ? 'text-amber-700' : 'text-zinc-400'
+              }`}
+            >
+              {cepStatus === 'loading' && 'Buscando endereço…'}
+              {cepStatus === 'found' && 'Endereço encontrado. Confira abaixo.'}
+              {cepStatus === 'error' &&
+                'Não encontramos este CEP. Preencha o endereço manualmente.'}
+            </p>
+          </div>
+
+          <div>
+            <FieldLabel>Número</FieldLabel>
+            <LineInput
+              id="endereco-numero"
+              value={form.number}
+              placeholder="123"
+              autoComplete="address-line2"
+              invalid={isInvalid('number')}
+              onChange={(value) => updateField('number', value)}
+            />
+          </div>
+
+          <div className="col-span-2">
+            <FieldLabel>Rua</FieldLabel>
+            <LineInput
+              value={form.street}
+              placeholder="Rua, avenida…"
+              autoComplete="address-line1"
+              invalid={isInvalid('street')}
+              onChange={(value) => updateField('street', value)}
+            />
+          </div>
+
+          <div className="col-span-2 sm:col-span-1">
+            <FieldLabel>Bairro</FieldLabel>
+            <LineInput
+              value={form.district}
+              placeholder="Bairro"
+              invalid={isInvalid('district')}
+              onChange={(value) => updateField('district', value)}
+            />
+          </div>
+
+          <div className="col-span-2 sm:col-span-1">
+            <FieldLabel>
+              Complemento{' '}
+              <span className="normal-case tracking-normal text-zinc-400">
+                (opcional)
+              </span>
+            </FieldLabel>
+            <LineInput
+              value={form.complement}
+              placeholder="Apto, bloco…"
+              onChange={(value) => updateField('complement', value)}
+            />
+          </div>
+
+          <div className="col-span-2">
+            <FieldLabel>Cidade</FieldLabel>
+            <LineInput
+              value={form.city}
+              placeholder="São Paulo - SP"
+              autoComplete="address-level2"
+              invalid={isInvalid('city')}
+              onChange={(value) => updateField('city', value)}
+            />
+          </div>
         </div>
       </div>
     </>
@@ -1172,6 +1358,7 @@ function MeasureInput({
 }
 
 function LineInput({
+  id,
   value,
   placeholder,
   invalid = false,
@@ -1180,6 +1367,7 @@ function LineInput({
   autoComplete,
   onChange,
 }: {
+  id?: string
   value: string
   placeholder: string
   invalid?: boolean
@@ -1190,6 +1378,7 @@ function LineInput({
 }) {
   return (
     <input
+      id={id}
       value={value}
       type={type}
       inputMode={inputMode}
@@ -1227,6 +1416,48 @@ function StepperButton({
     >
       {children}
     </button>
+  )
+}
+
+// escolha única entre opções curtas, em pílulas de um toque
+function PillGroup({
+  options,
+  value,
+  invalid,
+  onChange,
+}: {
+  options: string[]
+  value: string
+  invalid: boolean
+  onChange: (value: string) => void
+}) {
+  return (
+    <div
+      aria-invalid={invalid}
+      className={`mt-3 flex flex-wrap gap-2 rounded-2xl ${
+        invalid ? 'ring-2 ring-red-500 ring-offset-4 ring-offset-[#f5f5f3]' : ''
+      }`}
+    >
+      {options.map((option) => {
+        const active = value === option
+
+        return (
+          <button
+            key={option}
+            type="button"
+            onClick={() => onChange(option)}
+            aria-pressed={active}
+            className={`rounded-full px-4 py-2.5 text-sm ring-1 transition-all duration-300 ${
+              active
+                ? 'bg-zinc-950 text-white ring-zinc-950'
+                : 'bg-white text-zinc-600 ring-black/5 hover:ring-black/20'
+            }`}
+          >
+            {option}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
