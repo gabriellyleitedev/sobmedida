@@ -94,6 +94,9 @@ const subjectByCategory: Record<string, string> = {
   Janelas: 'sua janela',
   Portas: 'sua porta',
   Banheiro: 'seu box',
+  Sacadas: 'sua sacada',
+  Envidraçamento: 'seu envidraçamento',
+  Ambientes: 'seu ambiente',
 }
 
 const MAX_REFERENCES = 3

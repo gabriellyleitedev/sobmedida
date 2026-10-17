@@ -31,6 +31,10 @@ export type ClientConfig = {
   whatsapp?: string
   // URL do Apps Script que registra cada solicitação numa planilha
   leadsWebhook?: string
+  // Textos da abertura; o que faltar usa o texto padrão
+  hero?: { eyebrow?: string; title?: string; text?: string }
+  // Empresa em prospecção: o rodapé diz para quem a demonstração foi feita
+  prospect?: boolean
   finishes: Finish[]
   products: Product[]
 }

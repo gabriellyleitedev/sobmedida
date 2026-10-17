@@ -1,6 +1,13 @@
 import { ArrowDown, ArrowRight } from 'lucide-react'
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { useRef } from 'react'
+import { client } from '../clients'
+
+const defaults = {
+  eyebrow: 'Esquadrias sob medida',
+  title: 'O detalhe que transforma um espaço.',
+  text: 'Escolha seu projeto, informe as medidas e solicite um orçamento de forma simples, visual e organizada.',
+}
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null)
@@ -15,6 +22,8 @@ export function Hero() {
   const textY = useTransform(scrollYProgress, [0, 1], [0, -100])
   const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0])
 
+  const hero = { ...defaults, ...client.hero }
+
   return (
     <section
       ref={ref}
@@ -28,16 +37,15 @@ export function Hero() {
         <div className="grid w-full gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <motion.div style={{ y: textY }} className="max-w-xl">
             <p className="mb-6 text-xs font-semibold uppercase tracking-[0.25em] text-zinc-500">
-              Esquadrias sob medida
+              {hero.eyebrow}
             </p>
 
             <h1 className="text-5xl font-semibold leading-[0.98] tracking-[-0.055em] text-zinc-950 sm:text-6xl lg:text-7xl">
-              O detalhe que transforma um espaço.
+              {hero.title}
             </h1>
 
             <p className="mt-7 max-w-lg text-base leading-7 text-zinc-600 sm:text-lg">
-              Escolha seu projeto, informe as medidas e solicite um orçamento
-              de forma simples, visual e organizada.
+              {hero.text}
             </p>
 
             <div className="mt-9 flex flex-wrap gap-3">

@@ -116,7 +116,11 @@ function App() {
       <footer className="border-t border-zinc-200 bg-white">
         <div className="mx-auto flex max-w-7xl justify-between px-6 py-8 text-xs text-zinc-400 lg:px-8">
           <span>{brandName}</span>
-          <span>Projeto demonstrativo</span>
+          <span>
+            {client.prospect
+              ? `Demonstração preparada para ${brandName}`
+              : 'Projeto demonstrativo'}
+          </span>
         </div>
       </footer>
     </div>
