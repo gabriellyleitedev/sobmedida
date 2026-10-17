@@ -46,37 +46,46 @@ Catálogo
   ↓
 Produto
   ↓
-Configuração   (medidas, quantidade, material, cor, cidade, fotos de referência)
+Configuração   (medidas, quantidade, material, cor, vidro, tipo de obra,
+                instalação, prazo, fotos de referência, observações)
   ↓
-Dados          (nome, WhatsApp, e-mail)
+Dados          (nome, WhatsApp, e-mail, endereço da obra com busca por CEP)
   ↓
 Revisão
   ↓
-Solicitar orçamento
+Enviar pelo WhatsApp
   ↓
 Empresa recebe uma solicitação estruturada no WhatsApp
 ```
 
-Ao enviar, o cliente vê a confirmação com o número do protocolo, e o WhatsApp
-abre com a mensagem pronta para a empresa, por exemplo:
+Ao enviar, o WhatsApp abre com a mensagem pronta, por exemplo:
 
 ```
 *Nova solicitação de orçamento — EP-4K2QZ*
 
 *Produto:* Janela de correr (Janelas)
-*Medidas:* 1.200 × 1.000 mm
+*Dimensões:* 1.200 × 1.000 mm
 *Quantidade:* 02 unidades
 *Material:* Alumínio
 *Cor:* Preto
-*Cidade:* Campinas
+*Vidro:* Temperado
+*Tipo de obra:* Reforma
+*Instalação:* Com instalação
+*Prazo:* Até 30 dias
+*Endereço da obra:* Avenida Paulista, 450 · Bela Vista · São Paulo - SP · CEP 01310-100
 
 *Contato*
 Nome: Maria Souza
 WhatsApp: (19) 99999-0000
 ```
 
-As fotos de referência aparecem no site, mas o link do WhatsApp não consegue
-anexá-las: a mensagem informa só quantas foram enviadas.
+A solicitação só chega à empresa quando o cliente toca em enviar no WhatsApp; a
+tela final orienta isso. As fotos de referência são apenas uma prévia local: o
+link do WhatsApp não consegue anexá-las, então o site pede que o cliente as
+envie na conversa.
+
+Também há um botão flutuante "Falar no WhatsApp" para quem prefere conversar
+sem passar pelo configurador.
 
 ## Rodando localmente
 
@@ -85,17 +94,70 @@ npm install
 npm run dev
 ```
 
-### Número da empresa
+## Um deploy, vários clientes
 
-Defina o WhatsApp que recebe as solicitações num arquivo `.env.local`, só com
-dígitos e o DDI:
+Cada empresa é uma pasta em `src/clients/` com a configuração e as fotos. O
+primeiro trecho do link escolhe o cliente:
 
-```bash
-VITE_WHATSAPP_NUMBER=5519999990000
+```
+seusite.vercel.app/                    → cliente padrão (Esquadrias Prime)
+seusite.vercel.app/vidracaria-silva    → cliente "vidracaria-silva"
 ```
 
-Sem essa variável, o WhatsApp abre e pede para escolher o contato. Isso
-funciona para apresentar, mas não para uso real.
+Link desconhecido abre o cliente padrão. O `vercel.json` faz esses caminhos
+funcionarem na Vercel.
+
+### Novo cliente
+
+1. Copie `src/clients/esquadrias-prime/` para `src/clients/<slug>/` e coloque as
+   fotos dos produtos na nova pasta.
+2. No `index.ts` da pasta, ajuste `slug`, `brand`, `whatsapp`, `finishes` e
+   `products` (nomes, descrições, materiais, vidros e imagens).
+3. Em `src/clients/index.ts`, importe a configuração e inclua na lista
+   `clients`.
+4. Faça o push. O link `seusite.vercel.app/<slug>` passa a existir.
+
+O que não estiver na configuração (número, webhook) usa os valores padrão das
+variáveis de ambiente.
+
+### Estimativa de preço (opcional)
+
+Com `priceRange: { minPerM2, maxPerM2 }` em um produto, o configurador mostra
+uma faixa de preço calculada pela área e pela quantidade, e ela entra na
+mensagem e na planilha. Sem esse campo, nada aparece. Use apenas valores
+fornecidos pela empresa.
+
+## Variáveis de ambiente
+
+Em `.env.local` (local) ou nas Environment Variables da Vercel. O Vite grava
+esses valores no build, então qualquer mudança na Vercel exige um novo deploy.
+
+```bash
+# WhatsApp padrão que recebe as solicitações (só dígitos, com DDI e DDD)
+VITE_WHATSAPP_NUMBER=5519999990000
+
+# Webhook padrão da planilha de orçamentos (opcional)
+VITE_LEADS_WEBHOOK=https://script.google.com/macros/s/SEU_ID/exec
+```
+
+Sem número, o WhatsApp abre e pede para escolher o contato. Isso funciona para
+apresentar, mas não para uso real.
+
+## Registro de orçamentos
+
+Cada solicitação vira uma linha numa planilha do Google, com data, empresa,
+código, produto, medidas, opções, endereço e contato. É o que permite mostrar
+ao cliente quantos orçamentos o site gerou.
+
+1. Crie uma planilha no Google Sheets e abra **Extensões → Apps Script**.
+2. Cole o conteúdo de `apps-script/leads.gs` e salve.
+3. **Implantar → Nova implantação → App da Web**, executar como **você** e
+   acesso **Qualquer pessoa**. Autorize quando pedir.
+4. Copie a URL que termina em `/exec` e use em `VITE_LEADS_WEBHOOK` (padrão) ou
+   em `leadsWebhook` na configuração do cliente (planilha própria).
+
+A linha é gravada quando o cliente clica em "Enviar pelo WhatsApp". Isso indica
+intenção: o site não tem como saber se a mensagem foi enviada de fato.
 
 ## Stack
 

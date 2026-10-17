@@ -20,7 +20,11 @@ import {
   type ChangeEvent,
   type ReactNode,
 } from 'react'
-import type { Product } from '../data/products'
+import { client, directMessage, whatsappLink } from '../clients'
+import type { Product } from '../clients/types'
+import { estimatePrice } from '../lib/estimate'
+import { recordLead } from '../lib/leads'
+import { BrandMark } from './BrandMark'
 
 type ConfiguratorProps = {
   product: Product
@@ -86,13 +90,6 @@ const timelines = ['Imediato', 'Até 30 dias', '1 a 3 meses', 'Só pesquisando']
 
 type CepStatus = 'idle' | 'loading' | 'found' | 'error'
 
-const colors = [
-  { name: 'Preto', swatch: '#1c1c1e' },
-  { name: 'Branco', swatch: '#f4f4f2' },
-  { name: 'Natural', swatch: '#c8c4bb' },
-  { name: 'Bronze', swatch: '#6e5644' },
-]
-
 const subjectByCategory: Record<string, string> = {
   Janelas: 'sua janela',
   Portas: 'sua porta',
@@ -126,13 +123,6 @@ function formatCep(value: string) {
 
 const formatMeasure = (value: string) =>
   value ? Number(value).toLocaleString('pt-BR') : '—'
-
-// número da empresa que recebe as solicitações (só dígitos, com DDI).
-// Sem ele, o WhatsApp abre para escolher o contato.
-const COMPANY_WHATSAPP = digits(import.meta.env.VITE_WHATSAPP_NUMBER ?? '')
-
-const whatsappLink = (text: string) =>
-  `https://wa.me/${COMPANY_WHATSAPP}?text=${encodeURIComponent(text)}`
 
 // código curto que identifica a solicitação na conversa do WhatsApp
 const createRequestCode = () =>
@@ -311,6 +301,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         `*Fotos de referência:* ${references.length} (envio as imagens a seguir nesta conversa)`,
       )
     if (form.notes.trim()) lines.push(`*Observações:* ${form.notes.trim()}`)
+    if (estimate) lines.push(`*Estimativa exibida no site:* ${estimate}`)
 
     lines.push(
       '',
@@ -328,6 +319,30 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
 
     // abre dentro do clique para não ser barrado pelo bloqueador de pop-up
     window.open(whatsappLink(buildRequestMessage(code)), '_blank', 'noopener')
+
+    recordLead({
+      Código: code,
+      Produto: product.name,
+      Categoria: product.category,
+      'Largura (mm)': Number(form.width),
+      'Altura (mm)': Number(form.height),
+      Quantidade: form.quantity,
+      Material: form.material,
+      Cor: form.color,
+      Vidro: form.glass,
+      'Tipo de obra': form.workType,
+      Instalação: form.installation,
+      Prazo: form.timeline,
+      CEP: form.cep,
+      Endereço: address,
+      Cidade: form.city.trim(),
+      Nome: form.name.trim(),
+      WhatsApp: form.phone,
+      'E-mail': form.email.trim(),
+      Observações: form.notes.trim(),
+      Fotos: references.length,
+      Estimativa: estimate ?? '',
+    })
 
     setProtocol(code)
     scrollToTop()
@@ -356,6 +371,12 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
   const subject = subjectByCategory[product.category] ?? 'seu projeto'
   const measures = `${formatMeasure(form.width)} × ${formatMeasure(form.height)} mm`
   const units = `${pad(form.quantity)} ${form.quantity === 1 ? 'unidade' : 'unidades'}`
+  const estimate = estimatePrice(
+    product,
+    Number(form.width),
+    Number(form.height),
+    form.quantity,
+  )
 
   const finish = [form.material, form.color, form.glass]
     .filter(Boolean)
@@ -406,6 +427,18 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         title={`Vamos configurar ${subject}.`}
         text="As medidas podem ser aproximadas. Nossa equipe confirma tudo antes do orçamento final."
       />
+
+      <p className="mt-6 text-sm text-zinc-500">
+        Prefere conversar?{' '}
+        <a
+          href={whatsappLink(directMessage)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-zinc-950 underline underline-offset-4"
+        >
+          Fale direto no WhatsApp
+        </a>
+      </p>
 
       <Block number="01" title="Dimensões" text="Largura e altura do vão.">
         <div className="grid gap-10 sm:grid-cols-[1fr_auto] sm:items-center">
@@ -465,6 +498,23 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
             split={product.accent === 'window' || product.accent === 'sliding-door'}
           />
         </div>
+
+        {estimate && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-8 rounded-2xl bg-white p-5 ring-1 ring-black/5"
+          >
+            <FieldLabel>Estimativa</FieldLabel>
+            <p className="mt-2 text-2xl font-semibold tracking-[-0.03em]">
+              {estimate}
+            </p>
+            <p className="mt-2 text-xs leading-5 text-zinc-400">
+              Valor aproximado com base na tabela da empresa. O orçamento final
+              é confirmado após a conferência das medidas.
+            </p>
+          </motion.div>
+        )}
       </Block>
 
       <Block
@@ -524,7 +574,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         </FieldLabel>
 
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {colors.map((color) => {
+          {client.finishes.map((color) => {
             const active = form.color === color.name
 
             return (
@@ -887,6 +937,8 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
                 }
               />
             )}
+
+            {estimate && <ReviewRow label="Estimativa" value={estimate} />}
           </dl>
 
           <div className="mt-8 flex items-start justify-between gap-6">
@@ -1055,7 +1107,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         <header className="sticky top-0 z-20 shrink-0 border-b border-black/5 bg-[#f5f5f3]/90 backdrop-blur-xl lg:static">
           <div className="flex h-16 items-center justify-between px-6 lg:px-8">
             <span className="text-base font-semibold tracking-[-0.03em]">
-              Esquadrias<span className="text-zinc-400">Prime</span>
+              <BrandMark />
             </span>
 
             <ol className="hidden items-center gap-8 md:flex">

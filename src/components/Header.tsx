@@ -1,4 +1,5 @@
 import { Menu, X } from 'lucide-react'
+import { BrandMark } from './BrandMark'
 import { useState } from 'react'
 
 export function Header() {
@@ -11,7 +12,7 @@ export function Header() {
           href="#top"
           className="text-lg font-semibold tracking-[-0.03em]"
         >
-          Esquadrias<span className="text-zinc-400">Prime</span>
+          <BrandMark />
         </a>
 
         <nav className="hidden items-center gap-8 md:flex">

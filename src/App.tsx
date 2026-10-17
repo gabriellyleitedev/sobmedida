@@ -5,7 +5,11 @@ import { Header } from './components/Header'
 import { Hero } from './components/Hero'
 import { ProductShowcase } from './components/ProductShowCase'
 import { Configurator } from './components/Configurator'
-import { products, type Product } from './data/products'
+import { brandName, client } from './clients'
+import type { Product } from './clients/types'
+import { WhatsAppButton } from './components/WhatsAppButton'
+
+document.title = `${brandName} · Orçamento sob medida`
 
 function App() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
@@ -20,7 +24,7 @@ function App() {
         <Hero />
 
         <ProductShowcase
-          products={products}
+          products={client.products}
           onSelect={setSelectedProduct}
         />
 
@@ -97,6 +101,8 @@ function App() {
         </section>
       </main>
 
+      {!selectedProduct && <WhatsAppButton />}
+
       <AnimatePresence>
         {selectedProduct && (
           <Configurator
@@ -109,7 +115,7 @@ function App() {
 
       <footer className="border-t border-zinc-200 bg-white">
         <div className="mx-auto flex max-w-7xl justify-between px-6 py-8 text-xs text-zinc-400 lg:px-8">
-          <span>Esquadrias Prime</span>
+          <span>{brandName}</span>
           <span>Projeto demonstrativo</span>
         </div>
       </footer>

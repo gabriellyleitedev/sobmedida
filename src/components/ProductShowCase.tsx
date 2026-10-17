@@ -7,7 +7,7 @@ import {
   type Variants,
 } from 'framer-motion'
 import { useRef } from 'react'
-import type { Product } from '../data/products'
+import type { Product } from '../clients/types'
 import { ProductVisual } from './ProductVisual'
 
 type ProductShowcaseProps = {

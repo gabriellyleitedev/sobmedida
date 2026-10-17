@@ -1,7 +1,7 @@
 // esse componente é responsável por renderizar a visualização do produto: a imagem real, com uma entrada sutil, e a categoria sobreposta.
 
 import { motion } from 'framer-motion'
-import type { Product } from '../data/products'
+import type { Product } from '../clients/types'
 
 type ProductVisualProps = {
   product: Product
