@@ -1248,7 +1248,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
 
             {!protocol && (
               <footer className="sticky bottom-0 z-10 border-t border-black/5 bg-[#f5f5f3]/90 backdrop-blur-xl">
-                <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-6 py-4 lg:px-12">
+                <div className="relative mx-auto flex w-full max-w-2xl items-center justify-between gap-4 px-6 py-4 lg:px-12">
                   <button
                     type="button"
                     onClick={() => (step === 0 ? onClose() : goTo(step - 1))}
@@ -1268,7 +1268,8 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0 }}
                         role="alert"
-                        className="text-center text-xs leading-4 text-red-600"
+                        // no celular não cabe entre os botões: vira uma faixa acima do rodapé
+                        className="text-center text-xs leading-4 text-red-600 max-sm:absolute max-sm:inset-x-0 max-sm:bottom-full max-sm:border-t max-sm:border-red-100 max-sm:bg-red-50 max-sm:py-2"
                       >
                         Revise os campos destacados.
                       </motion.p>
