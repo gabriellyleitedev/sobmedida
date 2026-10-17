@@ -94,6 +94,7 @@ const subjectByCategory: Record<string, string> = {
   Janelas: 'sua janela',
   Portas: 'sua porta',
   Banheiro: 'seu box',
+  Portões: 'seu portão',
   Sacadas: 'sua sacada',
   Envidraçamento: 'seu envidraçamento',
   Ambientes: 'seu ambiente',
@@ -127,9 +128,27 @@ function formatCep(value: string) {
 const formatMeasure = (value: string) =>
   value ? Number(value).toLocaleString('pt-BR') : '—'
 
+// prefixo com as iniciais da marca, sem as palavras do ramo, para que
+// "Structta Esquadrias" (ST) e "SOLID Envidraçamentos" (SO) não coincidam
+const genericWords = ['esquadrias', 'envidracamentos']
+
+const brandWords = [client.brand.name, client.brand.highlight]
+  .filter(Boolean)
+  .join(' ')
+  .normalize('NFD')
+  .replace(/[^A-Za-z\s]/g, '')
+  .split(/\s+/)
+  .filter((word) => word && !genericWords.includes(word.toLowerCase()))
+
+const requestPrefix = (
+  brandWords.length > 1
+    ? brandWords[0][0] + brandWords[1][0]
+    : (brandWords[0] ?? 'OR').slice(0, 2)
+).toUpperCase()
+
 // código curto que identifica a solicitação na conversa do WhatsApp
 const createRequestCode = () =>
-  `EP-${Date.now().toString(36).slice(-5).toUpperCase()}`
+  `${requestPrefix}-${Date.now().toString(36).slice(-5).toUpperCase()}`
 
 export function Configurator({ product, onClose }: ConfiguratorProps) {
   const [step, setStep] = useState(0)
