@@ -95,6 +95,7 @@ const subjectByCategory: Record<string, string> = {
   Portas: 'sua porta',
   Banheiro: 'seu box',
   Portões: 'seu portão',
+  Persianas: 'sua persiana',
   Sacadas: 'sua sacada',
   Envidraçamento: 'seu envidraçamento',
   Ambientes: 'seu ambiente',
