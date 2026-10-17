@@ -3,10 +3,11 @@
 // desconhecido, abre o cliente padrão.
 
 import { esquadriasPrime } from './esquadrias-prime'
+import { prospects } from './prospects'
 import type { ClientConfig } from './types'
 
 // Para adicionar um cliente: importe a configuração e inclua na lista
-const clients: ClientConfig[] = [esquadriasPrime]
+const clients: ClientConfig[] = [esquadriasPrime, ...prospects]
 
 const defaultClient = esquadriasPrime
 
