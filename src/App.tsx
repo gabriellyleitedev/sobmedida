@@ -8,8 +8,11 @@ import { Configurator } from './components/Configurator'
 import { brandName, client } from './clients'
 import type { Product } from './clients/types'
 import { WhatsAppButton } from './components/WhatsAppButton'
+import { recordVisit } from './lib/leads'
 
 document.title = `${brandName} · Orçamento sob medida`
+
+recordVisit()
 
 function App() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)

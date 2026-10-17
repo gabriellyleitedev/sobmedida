@@ -8,7 +8,7 @@ import { client, leadsWebhook } from '../clients'
 
 export type LeadRow = Record<string, string | number>
 
-export function recordLead(row: LeadRow) {
+function send(row: LeadRow) {
   if (!leadsWebhook) return
 
   // text/plain + no-cors evita o preflight, que o Apps Script não responde
@@ -19,5 +19,30 @@ export function recordLead(row: LeadRow) {
     body: JSON.stringify({ Empresa: client.slug, ...row }),
   }).catch(() => {
     // falha no registro não pode atrapalhar o envio pelo WhatsApp
+  })
+}
+
+export function recordLead(row: LeadRow) {
+  send(row)
+}
+
+// Uma linha na aba "Visitas" por abertura do link (uma por sessão do
+// navegador), para saber quais empresas abriram a demonstração. Testes em
+// localhost não entram.
+export function recordVisit() {
+  if (location.hostname === 'localhost') return
+
+  const key = `visita:${client.slug}`
+  try {
+    if (sessionStorage.getItem(key)) return
+    sessionStorage.setItem(key, '1')
+  } catch {
+    // sem sessionStorage, registra mesmo assim
+  }
+
+  send({
+    Aba: 'Visitas',
+    Dispositivo: matchMedia('(max-width: 768px)').matches ? 'Celular' : 'Computador',
+    Origem: document.referrer || 'Link direto',
   })
 }

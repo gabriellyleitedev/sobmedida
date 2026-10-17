@@ -24,6 +24,13 @@ html {
   scroll-behavior: smooth;
 }
 
+/* nada pode empurrar a página para o lado no celular (animações, desfoques,
+   textos longos); clip, ao contrário de hidden, não quebra o sticky */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   min-width: 320px;

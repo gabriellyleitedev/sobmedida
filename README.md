@@ -159,6 +159,11 @@ ao cliente quantos orçamentos o site gerou.
 A linha é gravada quando o cliente clica em "Enviar pelo WhatsApp". Isso indica
 intenção: o site não tem como saber se a mensagem foi enviada de fato.
 
+Cada abertura do link também vira uma linha na aba **Visitas** (uma por sessão
+do navegador), com empresa, dispositivo e origem. Serve para saber quais
+empresas em prospecção abriram a demonstração. Acessos em `localhost` não
+entram.
+
 ## Stack
 
 React 19, TypeScript, Vite, Tailwind CSS 4, Framer Motion e Lucide.

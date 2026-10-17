@@ -1123,7 +1123,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
       animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
       exit={{ clipPath: 'inset(0% 0% 100% 0%)' }}
       transition={{ duration: 0.9, ease }}
-      className="fixed inset-0 z-[60] overflow-y-auto bg-[#f5f5f3] text-zinc-950 lg:overflow-hidden"
+      className="fixed inset-0 z-[60] overflow-y-auto overflow-x-clip bg-[#f5f5f3] text-zinc-950 lg:overflow-hidden"
     >
       <div className="flex min-h-full flex-col lg:h-full">
         {/* Barra superior */}

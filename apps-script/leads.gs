@@ -1,5 +1,6 @@
-// Recebe as solicitações do site e grava uma linha por orçamento na aba
-// "Orçamentos". Colunas novas são criadas automaticamente.
+// Recebe os registros do site e grava uma linha por evento: solicitações na
+// aba "Orçamentos" e aberturas do link na aba "Visitas" (o site manda o campo
+// "Aba"). Abas e colunas novas são criadas automaticamente.
 //
 // Como publicar: veja a seção "Registro de orçamentos" no README.
 
@@ -7,9 +8,12 @@ const SHEET_NAME = 'Orçamentos'
 
 function doPost(e) {
   const data = JSON.parse(e.postData.contents)
+  const sheetName = data.Aba || SHEET_NAME
+  delete data.Aba
+
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet()
   const sheet =
-    spreadsheet.getSheetByName(SHEET_NAME) || spreadsheet.insertSheet(SHEET_NAME)
+    spreadsheet.getSheetByName(sheetName) || spreadsheet.insertSheet(sheetName)
 
   const lock = LockService.getScriptLock()
   lock.waitLock(10000)
