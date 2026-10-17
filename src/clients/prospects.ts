@@ -3,6 +3,7 @@
 // demo. Os nomes das linhas vêm do que a própria empresa publica. Quando uma
 // fechar, ela vira uma pasta completa em src/clients/ com fotos e tabela reais.
 
+import balconyGlass from '../assets/products/balcony-glass.jpg'
 import doorWood from '../assets/products/door-wood.jpg'
 import gate from '../assets/products/gate.jpg'
 import windowBlinds from '../assets/products/window-blinds.jpg'
@@ -88,7 +89,7 @@ const catalogs: Record<string, Item[]> = {
   structta: [
     item('window', 'Janelas', 'Janelas', 'Janelas de alumínio sob medida para residências de alto padrão.', ['Alto padrão', 'Sob medida', 'Alumínio']),
     item('door', 'Portas', 'Portas', 'Portas de correr e de giro para grandes vãos e integração de ambientes.', ['Grandes vãos', 'Sob medida', 'Alumínio']),
-    item('sliding-door', 'Envidraçamentos', 'Envidraçamento', 'Fechamento em vidro para varandas, sacadas e áreas gourmet.', ['Vidro temperado', 'Sob medida', 'Alumínio'], { glassOptions: enclosureGlass }),
+    item('sliding-door', 'Envidraçamentos', 'Envidraçamento', 'Fechamento em vidro para varandas, sacadas e áreas gourmet.', ['Vidro temperado', 'Sob medida', 'Alumínio'], { image: balconyGlass, glassOptions: enclosureGlass }),
     item('door', 'Portões', 'Portões', 'Portões de alumínio com acabamento no padrão da fachada.', ['Fachada', 'Sob medida', 'Alumínio'], gateOptions),
     item('bathroom', 'Box', 'Banheiro', 'Box em vidro temperado sob medida, com acabamento premium.', ['Vidro temperado', 'Sob medida', 'Acabamento premium']),
   ],
@@ -96,11 +97,11 @@ const catalogs: Record<string, Item[]> = {
     item('window', 'Janelas', 'Janelas', 'Janelas de alumínio sob medida, com fabricação própria.', ['Fabricação própria', 'Sob medida', 'Alumínio']),
     item('door', 'Portas', 'Portas', 'Portas de correr e de giro para residências e comércios.', ['Sob medida', 'Instalação própria', 'Alumínio']),
     item('door', 'Portões', 'Portões', 'Portões de alumínio sob medida para garagens e entradas.', ['Sob medida', 'Instalação própria', 'Alumínio'], gateOptions),
-    item('sliding-door', 'Fechamentos e pele de vidro', 'Envidraçamento', 'Fechamentos em vidro para varandas, fachadas e áreas gourmet.', ['Vidro', 'Sob medida', 'Alumínio'], { glassOptions: enclosureGlass }),
+    item('sliding-door', 'Fechamentos e pele de vidro', 'Envidraçamento', 'Fechamentos em vidro para varandas, fachadas e áreas gourmet.', ['Vidro', 'Sob medida', 'Alumínio'], { image: balconyGlass, glassOptions: enclosureGlass }),
     item('bathroom', 'Box', 'Banheiro', 'Box em vidro temperado sob medida.', ['Vidro temperado', 'Sob medida', 'Instalação própria']),
   ],
   solid: [
-    item('sliding-door', 'Envidraçamento de sacada Allglass Premium', 'Sacadas', 'Painéis de vidro em perfis de alumínio estrutural, com abertura total, manual ou automatizada.', ['Allglass Premium', 'Manual ou automatizado', 'Alumínio estrutural'], { materials: ['Alumínio estrutural'], glassOptions: ['Temperado', 'Laminado', 'Acústico', 'A definir com a equipe'] }),
+    item('sliding-door', 'Envidraçamento de sacada Allglass Premium', 'Sacadas', 'Painéis de vidro em perfis de alumínio estrutural, com abertura total, manual ou automatizada.', ['Allglass Premium', 'Manual ou automatizado', 'Alumínio estrutural'], { image: balconyGlass, materials: ['Alumínio estrutural'], glassOptions: ['Temperado', 'Laminado', 'Acústico', 'A definir com a equipe'] }),
     item('window', 'Envidraçamento com isolamento acústico', 'Sacadas', 'Para sacadas voltadas para avenidas e ruas movimentadas.', ['Isolamento acústico', 'Allglass Premium', 'Alumínio estrutural'], { materials: ['Alumínio estrutural'], glassOptions: ['Acústico'] }),
     item('window', 'Persianas', 'Persianas', 'Controle de luz e privacidade no mesmo projeto do envidraçamento.', ['Sob medida', 'Controle de luz', 'Instalação'], { image: windowBlinds, materials: [], glassOptions: undefined }),
     item('awning', 'Esquadrias de alumínio', 'Janelas', 'Esquadrias de alto padrão no mesmo projeto do envidraçamento.', ['Alto padrão', 'Sob medida', 'Alumínio']),
