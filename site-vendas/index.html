@@ -107,7 +107,7 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
   border: 1px solid transparent; border-radius: 999px; background: rgba(20,21,20,0); box-shadow: 0 0 0 rgba(0,0,0,0);
   transition: max-width .6s cubic-bezier(.2,.8,.2,1), height .6s cubic-bezier(.2,.8,.2,1), margin-top .6s cubic-bezier(.2,.8,.2,1), padding .6s cubic-bezier(.2,.8,.2,1), background-color .5s ease, border-color .5s ease, box-shadow .5s ease, backdrop-filter .5s ease; }
 .top.compact::before { opacity: 0; }
-.top.compact .top-in { max-width: 600px; height: 54px; margin-top: 14px; padding-left: 20px; padding-right: 7px;
+.top.compact .top-in { max-width: 660px; height: 54px; margin-top: 14px; padding-left: 20px; padding-right: 7px;
   /* Vidro: mais transparente, desfoque forte, reflexo diagonal e brilho na borda de cima; o fundo escuro mínimo mantém o texto legível sobre as partes brancas */
   background: linear-gradient(135deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 45%, rgba(255,255,255,.09) 100%), rgba(20,21,20,.5);
   border-color: rgba(255,255,255,.22);
@@ -117,6 +117,7 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
 .top.compact nav a.link { color: rgba(241,242,240,.86); text-shadow: 0 1px 2px rgba(0,0,0,.25); }
 .top.compact nav a.link:hover { color: #fff; }
 .top.compact .btn { min-height: 40px; border-radius: 999px; }
+.top.compact nav { gap: 20px; }
 .logo { display: flex; align-items: center; gap: 9px; font: 600 20px/1 var(--sans); letter-spacing: -.03em; text-decoration: none; }
 .logo .mk { width: 1.15em; height: 1.15em; flex: none; margin-right: .12em; }
 .logo .mk path { fill: none; stroke-width: 2.4; stroke-linecap: round; }
@@ -125,13 +126,13 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
 .logo .m { position: relative; font-weight: 600; margin-left: calc(.28em - 9px); }
 .logo .m::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.36em; height: .26em; border-left: 1.5px solid var(--lime); border-right: 1.5px solid var(--lime); background: linear-gradient(var(--lime), var(--lime)) center / 100% 1.5px no-repeat; }
 .top nav { display: flex; align-items: center; gap: 24px; font-size: var(--fs-sm); }
-.top nav a.link { text-decoration: none; color: rgba(241,242,240,.88); text-shadow: 0 1px 6px rgba(0,0,0,.35); cursor: pointer; transition: color .3s ease; }
+.top nav a.link { text-decoration: none; white-space: nowrap; color: rgba(241,242,240,.88); text-shadow: 0 1px 6px rgba(0,0,0,.35); cursor: pointer; transition: color .3s ease; }
 .top nav a.link:hover { color: var(--on-dark); }
 .top .btn { min-height: 40px; padding: 0 16px; font-size: var(--fs-sm); }
 .logo { transition: font-size .6s cubic-bezier(.2,.8,.2,1); }
 .top .logo, .top .btn { white-space: nowrap; flex-shrink: 0; }
 /* Celular: só logo + botão; no topo alinha com a margem do conteúdo (16px ou a área segura), na pílula folga de 10px igual em cima e nas laterais */
-@media (max-width: 640px) {
+@media (max-width: 860px) {
   .top nav a.link { display: none; }
   .top nav { gap: 0; }
   .top-in { width: calc(100% - var(--gl) - var(--gr)); height: 64px;
@@ -154,7 +155,7 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
 .menu-btn[aria-expanded="true"] span:first-child { transform: rotate(45deg); }
 .menu-btn[aria-expanded="true"] span:last-child { transform: rotate(-45deg); }
 .m-veil, .m-menu { display: none; }
-@media (max-width: 640px) {
+@media (max-width: 860px) {
   .top .btn-top { display: none; }
   .menu-btn { display: block; }
   .top.compact .menu-btn { width: 42px; height: 42px; }
@@ -1389,7 +1390,7 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
     if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
     else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
   });
-  matchMedia('(max-width: 640px)').addEventListener('change', function (m) { if (!m.matches) setMenu(false, true); });
+  matchMedia('(max-width: 860px)').addEventListener('change', function (m) { if (!m.matches) setMenu(false, true); });
   function drawHeader() { header.classList.toggle('compact', window.scrollY > 40 || menuOpen); }
   function frame(time) { drawHeader(); drawHero(); drawMess(); requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
