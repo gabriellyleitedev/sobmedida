@@ -2,8 +2,9 @@
 // Aceita ?pedido=&nome=&whats=&item= para vir preenchida a partir de um pedido.
 
 import { Check, Copy, Plus, Send, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { brandName, client } from '../clients'
+import { recordLead } from '../lib/leads'
 import {
   addDays,
   customerWhatsApp,
@@ -71,9 +72,29 @@ export default function NewQuote() {
       ),
     )
 
+  // cada orçamento enviado vai para a aba "Enviados": é dela que sai o
+  // lembrete diário dos que ficaram sem resposta e o resumo do mês
+  const recordedRef = useRef('')
+  function recordSent() {
+    if (recordedRef.current === link) return
+    recordedRef.current = link
+    recordLead({
+      Aba: 'Enviados',
+      // igual à aprovação (Quote.tsx), para o lembrete reconhecer quem aprovou
+      Código: quote.code || '-',
+      Cliente: quote.customer || '-',
+      WhatsApp: whats,
+      Total: total,
+      Sinal: deposit,
+      Validade: quote.validUntil,
+      Link: link,
+    })
+  }
+
   function sendWhatsApp() {
     setTried(true)
     if (!ready || !whats) return
+    recordSent()
     const firstName = quote.customer.split(' ')[0]
     const text =
       `Olá, ${firstName}! Segue o orçamento` +
@@ -88,6 +109,7 @@ export default function NewQuote() {
   async function copyLink() {
     setTried(true)
     if (!ready) return
+    recordSent()
     if (await copyText(link)) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)

@@ -1,13 +1,7 @@
 import { ArrowDown, ArrowRight } from 'lucide-react'
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { useRef } from 'react'
-import { client } from '../clients'
-
-const defaults = {
-  eyebrow: 'Esquadrias sob medida',
-  title: 'O detalhe que transforma um espaço.',
-  text: 'Escolha seu projeto, informe as medidas e solicite um orçamento de forma simples, visual e organizada.',
-}
+import { client, niche, nicheCopy } from '../clients'
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null)
@@ -22,7 +16,10 @@ export function Hero() {
   const textY = useTransform(scrollYProgress, [0, 1], [0, -100])
   const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0])
 
-  const hero = { ...defaults, ...client.hero }
+  // textos padrão do ramo; a empresa sobrescreve o que quiser
+  const hero = { ...nicheCopy.hero, ...client.hero }
+  // fora de esquadrias, a abertura mostra o primeiro produto do catálogo
+  const cover = niche === 'esquadrias' ? null : client.products[0]
 
   return (
     <section
@@ -74,12 +71,20 @@ export function Hero() {
             className="relative"
           >
             <div className="hero-architecture">
-              <div className="hero-window">
-                <div className="hero-glass" />
-                <div className="hero-frame hero-frame-1" />
-                <div className="hero-frame hero-frame-2" />
-                <div className="hero-frame hero-frame-3" />
-              </div>
+              {cover ? (
+                <img
+                  src={cover.image}
+                  alt={cover.name}
+                  className="relative w-[82%] rounded-[2rem] shadow-[35px_35px_80px_rgba(0,0,0,0.12)]"
+                />
+              ) : (
+                <div className="hero-window">
+                  <div className="hero-glass" />
+                  <div className="hero-frame hero-frame-1" />
+                  <div className="hero-frame hero-frame-2" />
+                  <div className="hero-frame hero-frame-3" />
+                </div>
+              )}
 
               <div className="hero-shadow" />
             </div>

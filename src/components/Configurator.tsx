@@ -23,10 +23,17 @@ import {
   useState,
   type ChangeEvent,
   type ReactNode,
+  type SVGProps,
 } from 'react'
-import { client, directMessage, whatsappLink } from '../clients'
-import type { Product } from '../clients/types'
-import { estimatePrice } from '../lib/estimate'
+import {
+  client,
+  directMessage,
+  niche,
+  nicheCopy,
+  whatsappLink,
+} from '../clients'
+import type { Product, ProductOption } from '../clients/types'
+import { estimatePrice, estimateText } from '../lib/estimate'
 import { recordLead } from '../lib/leads'
 import {
   counterMode,
@@ -48,6 +55,8 @@ type FormData = {
   material: string
   color: string
   glass: string
+  // respostas das perguntas extras do produto, por rótulo
+  options: Record<string, string>
   workType: string
   installation: string
   timeline: string
@@ -75,8 +84,9 @@ const initialForm: FormData = {
   height: '',
   quantity: 1,
   material: '',
-  color: 'Preto',
+  color: '',
   glass: '',
+  options: {},
   workType: '',
   installation: '',
   timeline: '',
@@ -96,10 +106,6 @@ const initialForm: FormData = {
 
 const steps = ['Configuração', 'Seus dados', 'Revisão']
 
-const workTypes = ['Construção nova', 'Reforma', 'Troca de esquadria existente']
-
-const installationOptions = ['Com instalação', 'Só fornecimento', 'Ainda não sei']
-
 const timelines = ['Imediato', 'Até 30 dias', '1 a 3 meses', 'Só pesquisando']
 
 // modo balcão: por onde o cliente falou com a equipe
@@ -111,17 +117,6 @@ const channels = ['WhatsApp', 'Instagram', 'Telefone', 'Na loja', 'Indicação',
 type RequestType = 'Completo' | 'Rápido' | 'Balcão' | 'Incompleto'
 
 type CepStatus = 'idle' | 'loading' | 'found' | 'error'
-
-const subjectByCategory: Record<string, string> = {
-  Janelas: 'sua janela',
-  Portas: 'sua porta',
-  Banheiro: 'seu box',
-  Portões: 'seu portão',
-  Persianas: 'sua persiana',
-  Sacadas: 'sua sacada',
-  Envidraçamento: 'seu envidraçamento',
-  Ambientes: 'seu ambiente',
-}
 
 const MAX_REFERENCES = 3
 
@@ -153,7 +148,24 @@ const formatMeasure = (value: string) =>
 
 // prefixo com as iniciais da marca, sem as palavras do ramo, para que
 // "Structta Esquadrias" (ST) e "SOLID Envidraçamentos" (SO) não coincidam
-const genericWords = ['esquadrias', 'envidracamentos']
+const genericWords = [
+  'esquadrias',
+  'envidracamentos',
+  'cortinas',
+  'persianas',
+  'moveis',
+  'planejados',
+  'marcenaria',
+]
+
+// "Material, cor do tecido e acionamento."
+function listText(items: string[]) {
+  const words = items.map((item, index) =>
+    index === 0 ? item : item.charAt(0).toLowerCase() + item.slice(1),
+  )
+  const last = words.pop()
+  return `${words.length ? `${words.join(', ')} e ${last}` : last}.`
+}
 
 const brandWords = [client.brand.name, client.brand.highlight]
   .filter(Boolean)
@@ -174,6 +186,16 @@ const createRequestCode = () =>
   `${requestPrefix}-${Date.now().toString(36).slice(-5).toUpperCase()}`
 
 export function Configurator({ product, onClose }: ConfiguratorProps) {
+  // cores e perguntas extras: as do produto ou, sem elas, as do cliente
+  const finishes = product.finishes ?? client.finishes
+  const productOptions = product.options ?? []
+  const colorLabel =
+    product.finishLabel ??
+    client.finishLabel ??
+    (niche === 'esquadrias' && product.materials.length > 0
+      ? 'Cor'
+      : nicheCopy.finishLabel)
+
   const [step, setStep] = useState(0)
   // pedido rápido: quem não sabe a medida manda foto e contato
   const [quick, setQuick] = useState(false)
@@ -182,11 +204,17 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
   const [showGuide, setShowGuide] = useState(false)
   // o código nasce com o pedido, para o incompleto e o enviado se ligarem
   const [code] = useState(createRequestCode)
-  // material e vidro únicos já vêm definidos pelo produto
+  // material, vidro e perguntas de opção única já vêm definidos pelo produto
   const [form, setForm] = useState<FormData>(() => ({
     ...initialForm,
     material: product.materials.length === 1 ? product.materials[0] : '',
+    color: finishes[0]?.name ?? '',
     glass: product.glassOptions?.length === 1 ? product.glassOptions[0] : '',
+    options: Object.fromEntries(
+      productOptions
+        .filter((option) => option.choices.length === 1)
+        .map((option) => [option.label, option.choices[0]]),
+    ),
     attendant: counterMode ? savedAttendant() : '',
   }))
   const [references, setReferences] = useState<Reference[]>([])
@@ -294,6 +322,8 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
     Boolean(form.email.trim()) &&
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
   const skipMeasures = counterMode && measureLater
+  const optionMissing = (option: ProductOption) =>
+    !option.optional && !form.options[option.label]
 
   // no balcão, o endereço é opcional (o cliente nem sempre passa na hora);
   // em compensação, o pedido registra quem atendeu e por onde ele chegou
@@ -305,6 +335,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
           height: !skipMeasures && !Number(form.height),
           material: product.materials.length > 1 && !form.material,
           glass: glassOptions.length > 1 && !form.glass,
+          options: productOptions.some(optionMissing),
           workType: !form.workType,
           installation: !form.installation,
           timeline: !form.timeline,
@@ -333,6 +364,15 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
   const hasMissing = Object.values(missing).some(Boolean)
   const isInvalid = (field: keyof FormData) =>
     attempted && Boolean(missing[field])
+  const isOptionInvalid = (option: ProductOption) =>
+    isInvalid('options') && optionMissing(option)
+
+  function updateOption(label: string, value: string) {
+    setForm((current) => ({
+      ...current,
+      options: { ...current.options, [label]: value },
+    }))
+  }
 
   function handleContinue() {
     if (hasMissing) {
@@ -354,19 +394,34 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
     goTo(step + 1)
   }
 
-  const subject = subjectByCategory[product.category] ?? 'seu projeto'
+  const subject =
+    product.subject ?? nicheCopy.subjects[product.category] ?? 'seu projeto'
   const measures = skipMeasures
     ? 'A confirmar na visita'
     : `${formatMeasure(form.width)} × ${formatMeasure(form.height)} mm`
+  // planejado é um projeto por ambiente: a medida da parede já diz o tamanho
+  const showQuantity = niche !== 'planejados'
   const units = `${pad(form.quantity)} ${form.quantity === 1 ? 'unidade' : 'unidades'}`
+  const sizeText = showQuantity ? `${measures} · ${units}` : measures
   const estimate = estimatePrice(
     product,
     Number(form.width),
     Number(form.height),
     form.quantity,
   )
+  const estimateLine = estimateText(estimate)
 
-  const finish = [form.material, form.color, form.glass]
+  // perguntas extras respondidas, cada uma com o seu rótulo
+  const optionRows = productOptions
+    .filter((option) => form.options[option.label])
+    .map((option) => ({ label: option.label, value: form.options[option.label] }))
+
+  const finish = [
+    form.material,
+    form.color,
+    form.glass,
+    ...optionRows.map((row) => row.value),
+  ]
     .filter(Boolean)
     .join(' · ')
 
@@ -383,7 +438,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
 
   const summary = [
     { label: 'Medidas', value: measures },
-    { label: 'Quantidade', value: units },
+    ...(showQuantity ? [{ label: 'Quantidade', value: units }] : []),
     { label: 'Acabamento', value: finish },
     { label: 'Cidade', value: form.city.trim() || '—' },
   ]
@@ -392,18 +447,35 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
   // própria linha; só entram os campos que se aplicam ao produto
   const reviewRows = [
     { label: 'Dimensões', value: measures },
-    { label: 'Quantidade', value: units },
+    ...(showQuantity ? [{ label: 'Quantidade', value: units }] : []),
     ...(form.material ? [{ label: 'Material', value: form.material }] : []),
-    {
-      label: product.materials.length > 0 ? 'Cor' : 'Cor dos perfis',
-      value: form.color,
-    },
+    ...(form.color ? [{ label: colorLabel, value: form.color }] : []),
     ...(form.glass ? [{ label: 'Vidro', value: form.glass }] : []),
-    { label: 'Tipo de obra', value: form.workType },
-    { label: 'Instalação', value: form.installation },
+    ...optionRows,
+    { label: nicheCopy.work.label, value: form.workType },
+    { label: nicheCopy.installation.label, value: form.installation },
     { label: 'Prazo', value: form.timeline },
-    { label: 'Endereço da obra', value: address || 'A combinar' },
+    { label: nicheCopy.addressLabel, value: address || 'A combinar' },
   ]
+
+  // Colunas da planilha: esquadrias mantêm Material, Cor e Vidro sempre; os
+  // outros ramos só as que se aplicam, com o nome do campo (ex.: "Cor do
+  // tecido"). Cada pergunta extra vira uma coluna com o próprio rótulo.
+  const finishColumns: Record<string, string> = {
+    ...(niche === 'esquadrias'
+      ? { Material: form.material, Cor: form.color, Vidro: form.glass }
+      : {
+          ...(product.materials.length > 0 ? { Material: form.material } : {}),
+          ...(finishes.length > 0 ? { [colorLabel]: form.color } : {}),
+          ...(glassOptions.length > 0 ? { Vidro: form.glass } : {}),
+        }),
+    ...Object.fromEntries(
+      productOptions.map((option) => [
+        option.label,
+        form.options[option.label] ?? '',
+      ]),
+    ),
+  }
 
   // a solicitação chega para a empresa já organizada, pronta para o vendedor
   function buildRequestMessage() {
@@ -428,7 +500,10 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         `*Fotos de referência:* ${references.length} (envio as imagens a seguir nesta conversa)`,
       )
     if (form.notes.trim()) lines.push(`*Observações:* ${form.notes.trim()}`)
-    if (estimate && !quick) lines.push(`*Estimativa exibida no site:* ${estimate}`)
+    if (estimate && !quick)
+      // o cliente também lê esta mensagem: vai só a faixa, sem o R$/m² da
+      // empresa (a conta completa fica na planilha)
+      lines.push(`*Estimativa exibida no site:* ${estimate.range}`)
 
     lines.push(
       '',
@@ -449,7 +524,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
       whats: digits(form.phone),
       item: quick || skipMeasures
         ? product.name
-        : `${product.name} ${measures} · ${units}`,
+        : `${product.name} ${sizeText}`,
     })
     return `${location.origin}/${client.slug}/novo-orcamento?${params}`
   }
@@ -466,11 +541,14 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
       'Largura (mm)': filled ? Number(form.width) || '' : '',
       'Altura (mm)': filled ? Number(form.height) || '' : '',
       Quantidade: quick ? '' : form.quantity,
-      Material: quick ? '' : form.material,
-      Cor: quick ? '' : form.color,
-      Vidro: quick ? '' : form.glass,
-      'Tipo de obra': quick ? '' : form.workType,
-      Instalação: quick ? '' : form.installation,
+      ...Object.fromEntries(
+        Object.entries(finishColumns).map(([key, value]) => [
+          key,
+          quick ? '' : value,
+        ]),
+      ),
+      [nicheCopy.work.label]: quick ? '' : form.workType,
+      [nicheCopy.installation.label]: quick ? '' : form.installation,
       Prazo: quick ? '' : form.timeline,
       CEP: form.cep,
       Endereço: form.street.trim() ? address : '',
@@ -480,7 +558,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
       'E-mail': form.email.trim(),
       Observações: form.notes.trim(),
       Fotos: references.length,
-      Estimativa: (!quick && estimate) || '',
+      Estimativa: quick ? '' : estimateLine,
       ...(type === 'Incompleto'
         ? { 'Parou em': quick ? 'Pedido rápido' : steps[step] }
         : { 'Montar orçamento': quoteLink() }),
@@ -626,7 +704,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         </div>
       )}
 
-      <Block number="01" title="Dimensões" text="Largura e altura do vão.">
+      <Block number="01" title="Dimensões" text={nicheCopy.measureText}>
         <button
           type="button"
           onClick={() => setShowGuide((open) => !open)}
@@ -688,7 +766,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
               <MeasureInput
                 label="Largura"
                 value={form.width}
-                placeholder="1800"
+                placeholder={nicheCopy.placeholders.width}
                 invalid={isInvalid('width')}
                 onChange={(value) => updateField('width', value)}
               />
@@ -696,13 +774,13 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
               <MeasureInput
                 label="Altura"
                 value={form.height}
-                placeholder="1200"
+                placeholder={nicheCopy.placeholders.height}
                 invalid={isInvalid('height')}
                 onChange={(value) => updateField('height', value)}
               />
             </div>
 
-            <div>
+            <div className={showQuantity ? '' : 'hidden'}>
               <FieldLabel>Quantidade</FieldLabel>
 
               <div className="mt-3 flex w-fit items-center gap-2 rounded-full bg-white p-1.5 ring-1 ring-black/5">
@@ -736,7 +814,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
           <DimensionPreview
             width={Number(form.width)}
             height={Number(form.height)}
-            split={product.accent === 'window' || product.accent === 'sliding-door'}
+            accent={product.accent}
           />
         </div>
 
@@ -748,7 +826,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
           >
             <FieldLabel>Estimativa</FieldLabel>
             <p className="mt-2 text-2xl font-semibold tracking-[-0.03em]">
-              {estimate}
+              {estimate.range}
             </p>
             <p className="mt-2 text-xs leading-5 text-zinc-400">
               Valor aproximado com base na tabela da empresa. O orçamento final
@@ -762,9 +840,16 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         number="02"
         title="Acabamento"
         text={
-          product.materials.length > 0
-            ? 'Material, cor dos perfis e vidro.'
-            : 'Cor dos perfis e vidro.'
+          niche === 'esquadrias' && productOptions.length === 0
+            ? product.materials.length > 0
+              ? 'Material, cor dos perfis e vidro.'
+              : 'Cor dos perfis e vidro.'
+            : listText([
+                ...(product.materials.length > 0 ? ['Material'] : []),
+                ...(finishes.length > 0 ? [colorLabel] : []),
+                ...(glassOptions.length > 0 ? ['Vidro'] : []),
+                ...productOptions.map((option) => option.label),
+              ])
         }
       >
         {product.materials.length > 0 && (
@@ -810,36 +895,40 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
           </>
         )}
 
-        <FieldLabel className={product.materials.length > 0 ? 'mt-8' : ''}>
-          {product.materials.length > 0 ? 'Cor' : 'Cor dos perfis'}
-        </FieldLabel>
+        {finishes.length > 0 && (
+          <>
+            <FieldLabel className={product.materials.length > 0 ? 'mt-8' : ''}>
+              {colorLabel}
+            </FieldLabel>
 
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {client.finishes.map((color) => {
-            const active = form.color === color.name
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {finishes.map((color) => {
+                const active = form.color === color.name
 
-            return (
-              <button
-                key={color.name}
-                type="button"
-                onClick={() => updateField('color', color.name)}
-                aria-pressed={active}
-                className={`group flex items-center gap-3 rounded-2xl bg-white p-3 text-left text-sm ring-1 transition-all duration-300 ${
-                  active
-                    ? 'ring-2 ring-zinc-950'
-                    : 'ring-black/5 hover:ring-black/20'
-                }`}
-              >
-                <span
-                  className="h-8 w-8 shrink-0 rounded-full ring-1 ring-inset ring-black/10 transition-transform duration-300 group-hover:scale-110"
-                  style={{ background: color.swatch }}
-                />
-                <span className="font-medium">{color.name}</span>
-                {active && <Check size={15} className="ml-auto" />}
-              </button>
-            )
-          })}
-        </div>
+                return (
+                  <button
+                    key={color.name}
+                    type="button"
+                    onClick={() => updateField('color', color.name)}
+                    aria-pressed={active}
+                    className={`group flex items-center gap-3 rounded-2xl bg-white p-3 text-left text-sm ring-1 transition-all duration-300 ${
+                      active
+                        ? 'ring-2 ring-zinc-950'
+                        : 'ring-black/5 hover:ring-black/20'
+                    }`}
+                  >
+                    <span
+                      className="h-8 w-8 shrink-0 rounded-full ring-1 ring-inset ring-black/10 transition-transform duration-300 group-hover:scale-110"
+                      style={{ background: color.swatch }}
+                    />
+                    <span className="font-medium">{color.name}</span>
+                    {active && <Check size={15} className="ml-auto shrink-0" />}
+                  </button>
+                )
+              })}
+            </div>
+          </>
+        )}
 
         {glassOptions.length > 0 && (
           <>
@@ -864,24 +953,51 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
             )}
           </>
         )}
+
+        {productOptions.map((option) => (
+          <div key={option.label}>
+            <FieldLabel className="mt-8">
+              {option.label}
+              {option.optional && (
+                <span className="normal-case tracking-normal text-zinc-400">
+                  {' '}
+                  (opcional)
+                </span>
+              )}
+            </FieldLabel>
+
+            {option.choices.length === 1 ? (
+              <FixedOption value={option.choices[0]} />
+            ) : (
+              <PillGroup
+                options={option.choices}
+                value={form.options[option.label] ?? ''}
+                invalid={isOptionInvalid(option)}
+                onChange={(value) => updateOption(option.label, value)}
+              />
+            )}
+          </div>
+        ))}
       </Block>
 
       <Block
         number="03"
-        title="Sobre a obra"
+        title={nicheCopy.aboutTitle}
         text="Contexto que ajuda nossa equipe a preparar o orçamento."
       >
-        <FieldLabel>Tipo de obra</FieldLabel>
+        <FieldLabel>{nicheCopy.work.label}</FieldLabel>
         <PillGroup
-          options={workTypes}
+          options={nicheCopy.work.choices}
           value={form.workType}
           invalid={isInvalid('workType')}
           onChange={(value) => updateField('workType', value)}
         />
 
-        <FieldLabel className="mt-8">Instalação</FieldLabel>
+        <FieldLabel className="mt-8">
+          {nicheCopy.installation.label}
+        </FieldLabel>
         <PillGroup
-          options={installationOptions}
+          options={nicheCopy.installation.choices}
           value={form.installation}
           invalid={isInvalid('installation')}
           onChange={(value) => updateField('installation', value)}
@@ -916,7 +1032,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         <textarea
           value={form.notes}
           onChange={(event) => updateField('notes', event.target.value)}
-          placeholder="Ex.: vão voltado para a varanda, preciso de vidro fumê…"
+          placeholder={nicheCopy.notesPlaceholder}
           rows={3}
           className="mt-3 w-full resize-none rounded-2xl bg-white px-5 py-4 text-sm leading-6 outline-none ring-1 ring-black/5 transition placeholder:text-zinc-400 focus:ring-zinc-950"
         />
@@ -951,7 +1067,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
       <div className="mt-12">
         <FieldLabel>Foto do local</FieldLabel>
         <p className="mt-1 text-xs text-zinc-400">
-          Se puder, com a trena aberta no vão.
+          {nicheCopy.quick.photoHint}
         </p>
         <PhotoPicker
           references={references}
@@ -1009,7 +1125,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
           <textarea
             value={form.notes}
             onChange={(event) => updateField('notes', event.target.value)}
-            placeholder="Ex.: trocar a janela da sala, mais ou menos 2 metros…"
+            placeholder={nicheCopy.quick.notesPlaceholder}
             rows={3}
             className="mt-3 w-full resize-none rounded-2xl bg-white px-5 py-4 text-sm leading-6 outline-none ring-1 ring-black/5 transition placeholder:text-zinc-400 focus:ring-zinc-950"
           />
@@ -1034,7 +1150,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         text={
           counterMode
             ? 'Endereço é opcional: preencha se o cliente já passou.'
-            : 'Seu contato e o endereço da obra. Usamos esses dados apenas para dar continuidade ao seu orçamento.'
+            : `Seu contato e o ${nicheCopy.addressLabel.toLowerCase()}. Usamos esses dados apenas para dar continuidade ao seu orçamento.`
         }
       />
 
@@ -1102,7 +1218,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
 
       <div className="mt-16 border-t border-zinc-200 pt-8">
         <h4 className="text-lg font-semibold tracking-[-0.02em]">
-          Endereço da obra
+          {nicheCopy.addressLabel}
         </h4>
         <p className="mt-1 text-sm text-zinc-500">
           Onde será feita a instalação. Digite o CEP para preencher o resto.
@@ -1264,7 +1380,9 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
               />
             )}
 
-            {estimate && <ReviewRow label="Estimativa" value={estimate} />}
+            {estimate && (
+              <ReviewRow label="Estimativa" value={estimate.range} />
+            )}
           </dl>
 
           <div className="mt-8 flex items-start justify-between gap-6">
@@ -1358,7 +1476,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
           ) : (
             <>
               <p className="mt-1 text-sm text-zinc-500">
-                {measures} · {units}
+                {sizeText}
               </p>
               <p className="mt-0.5 text-sm text-zinc-500">
                 {[finish, form.city.trim()].filter(Boolean).join(' · ')}
@@ -1373,7 +1491,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
           <a
             href={`https://wa.me/55${digits(form.phone)}?text=${encodeURIComponent(
               `Olá, ${form.name.trim().split(' ')[0]}! Registramos seu pedido ${code}:\n\n` +
-                `${product.name}\n${measures} · ${units}\n\n` +
+                `${product.name}\n${sizeText}\n\n` +
                 'Em breve enviamos o orçamento por aqui.',
             )}`}
             target="_blank"
@@ -1996,7 +2114,144 @@ function PhotoPicker({
 }
 
 // Guia ilustrado: onde passar a trena. Esquadria se mede no vão, em três
-// pontos, e vale a menor medida; o box, de parede a parede.
+// pontos, e vale a menor medida; o box, de parede a parede; a cortina passa
+// da janela; a persiana vai dentro ou fora do vão; o planejado mede a parede.
+const arrow = '#18181b'
+
+const openingDrawing = (
+  <>
+    <rect x="30" y="15" width="90" height="95" fill="#eef3f4" stroke="#a1a1aa" strokeWidth="2" />
+    {[30, 62, 95].map((y) => (
+      <g key={y}>
+        <line x1="36" x2="114" y1={y} y2={y} stroke={arrow} strokeWidth="1.5" />
+        <path d={`M36 ${y} l5 -3 v6 z M114 ${y} l-5 -3 v6 z`} fill={arrow} />
+      </g>
+    ))}
+    {[45, 75, 105].map((x) => (
+      <line key={x} x1={x} x2={x} y1="21" y2="104" stroke="#a1a1aa" strokeWidth="1" strokeDasharray="3 3" />
+    ))}
+    <text x="75" y="126" textAnchor="middle" className="fill-zinc-500 text-[10px]">
+      3 medidas · vale a menor
+    </text>
+  </>
+)
+
+const guides: Record<
+  'opening' | 'bathroom' | 'curtain' | 'blind' | 'wall',
+  { label: string; tips: string[]; drawing: ReactNode }
+> = {
+  opening: {
+    label: 'Onde medir a largura e a altura do vão',
+    tips: [
+      'Largura: meça o vão em cima, no meio e embaixo. Use a menor.',
+      'Altura: meça na esquerda, no meio e na direita. Use a menor.',
+      'Meça o vão da parede, sem batente ou acabamento. Em milímetros: 1,20 m = 1.200 mm.',
+    ],
+    drawing: openingDrawing,
+  },
+  bathroom: {
+    label: 'Onde medir a largura e a altura do vão',
+    tips: [
+      'Largura: de parede a parede, no piso e na altura do registro. Use a menor.',
+      'Altura: do piso até onde o box deve terminar (o comum é 1.900 mm).',
+      'Anote em milímetros: 1,20 m = 1.200 mm.',
+    ],
+    drawing: openingDrawing,
+  },
+  curtain: {
+    label: 'Onde medir a cortina',
+    tips: [
+      'Largura: meça a janela e some 10 a 20 cm de cada lado.',
+      'Altura: do trilho (ou do teto) até onde a cortina deve terminar.',
+      'Diga se o trilho vai no teto ou na parede. Em milímetros: 2,40 m = 2.400 mm.',
+    ],
+    drawing: (
+      <>
+        <rect x="45" y="32" width="60" height="58" fill="#eef3f4" stroke="#a1a1aa" strokeWidth="2" />
+        <line x1="20" x2="130" y1="16" y2="16" stroke={arrow} strokeWidth="3" strokeLinecap="round" />
+        {[22, 106].map((x) => (
+          <g key={x}>
+            <rect x={x} y="18" width="22" height="86" fill="#e7e1d6" />
+            {[5, 11, 17].map((dx) => (
+              <line key={dx} x1={x + dx} x2={x + dx} y1="18" y2="104" stroke="#d4ccbd" strokeWidth="1.5" />
+            ))}
+          </g>
+        ))}
+        {[
+          [22, 45],
+          [105, 128],
+        ].map(([a, b]) => (
+          <g key={a}>
+            <line x1={a} x2={b} y1="111" y2="111" stroke={arrow} strokeWidth="1.5" />
+            <path d={`M${a} 111 l4 -3 v6 z M${b} 111 l-4 -3 v6 z`} fill={arrow} />
+          </g>
+        ))}
+        <text x="75" y="126" textAnchor="middle" className="fill-zinc-500 text-[10px]">
+          + 10 a 20 cm de cada lado
+        </text>
+      </>
+    ),
+  },
+  blind: {
+    label: 'Persiana dentro ou fora do vão',
+    tips: [
+      'Dentro do vão: meça a largura em cima, no meio e embaixo. Use a menor.',
+      'Fora do vão: meça o vão e some 5 a 10 cm de cada lado e em cima.',
+      'Altura: de onde a persiana fica presa até onde deve terminar. Em milímetros: 1,20 m = 1.200 mm.',
+    ],
+    drawing: (
+      <>
+        <rect x="26" y="10" width="98" height="98" fill="none" stroke={arrow} strokeWidth="1.5" strokeDasharray="4 3" />
+        <rect x="40" y="24" width="70" height="70" fill="#eef3f4" stroke="#a1a1aa" strokeWidth="2" />
+        <rect x="44" y="28" width="62" height="62" fill="none" stroke={arrow} strokeWidth="1.5" strokeDasharray="4 3" />
+        <rect x="44" y="28" width="62" height="7" rx="2" fill="#a1a1aa" />
+        <text x="30" y="20" className="fill-zinc-500 text-[8px]">fora</text>
+        <text x="75" y="66" textAnchor="middle" className="fill-zinc-500 text-[8px]">dentro</text>
+        <text x="75" y="126" textAnchor="middle" className="fill-zinc-500 text-[10px]">
+          dentro ou fora do vão
+        </text>
+      </>
+    ),
+  },
+  wall: {
+    label: 'Onde medir a parede',
+    tips: [
+      'Largura: meça a parede junto ao chão e no alto. Use a menor.',
+      'Altura: do chão ao teto. Em milímetros: 2,70 m = 2.700 mm.',
+      'Marque tomadas, janelas e canos. Uma foto da parede ajuda muito.',
+    ],
+    drawing: (
+      <>
+        <rect x="18" y="12" width="104" height="96" fill="#f4f4f5" />
+        <line x1="12" x2="128" y1="108" y2="108" stroke="#a1a1aa" strokeWidth="2" />
+        <line x1="12" x2="128" y1="12" y2="12" stroke="#a1a1aa" strokeWidth="2" />
+        <rect x="78" y="34" width="30" height="26" fill="#eef3f4" stroke="#a1a1aa" strokeWidth="1.5" />
+        <rect x="36" y="80" width="9" height="9" rx="1.5" fill="#fff" stroke="#71717a" />
+        <circle cx="40.5" cy="84.5" r="9" fill="none" stroke="#d97706" strokeWidth="1.5" />
+        {[22, 100].map((y) => (
+          <g key={y}>
+            <line x1="22" x2="118" y1={y} y2={y} stroke={arrow} strokeWidth="1.5" />
+            <path d={`M22 ${y} l5 -3 v6 z M118 ${y} l-5 -3 v6 z`} fill={arrow} />
+          </g>
+        ))}
+        <line x1="136" x2="136" y1="14" y2="106" stroke={arrow} strokeWidth="1.5" />
+        <path d="M136 14 l-3 5 h6 z M136 106 l-3 -5 h6 z" fill={arrow} />
+        <text x="70" y="126" textAnchor="middle" className="fill-zinc-500 text-[10px]">
+          chão, alto e pé-direito
+        </text>
+      </>
+    ),
+  },
+}
+
+const guideFor = (accent: string): keyof typeof guides =>
+  accent === 'bathroom' ||
+  accent === 'curtain' ||
+  accent === 'blind' ||
+  accent === 'wall'
+    ? accent
+    : 'opening'
+
 function MeasureGuide({
   accent,
   onQuick,
@@ -2004,21 +2259,7 @@ function MeasureGuide({
   accent: string
   onQuick?: () => void
 }) {
-  const box = accent === 'bathroom'
-
-  const tips = box
-    ? [
-        'Largura: de parede a parede, no piso e na altura do registro. Use a menor.',
-        'Altura: do piso até onde o box deve terminar (o comum é 1.900 mm).',
-        'Anote em milímetros: 1,20 m = 1.200 mm.',
-      ]
-    : [
-        'Largura: meça o vão em cima, no meio e embaixo. Use a menor.',
-        'Altura: meça na esquerda, no meio e na direita. Use a menor.',
-        'Meça o vão da parede, sem batente ou acabamento. Em milímetros: 1,20 m = 1.200 mm.',
-      ]
-
-  const arrow = '#18181b'
+  const guide = guides[guideFor(accent)]
 
   return (
     <div className="mb-8 grid gap-6 rounded-[1.5rem] bg-white p-5 ring-1 ring-black/5 sm:grid-cols-[150px_1fr] sm:items-center">
@@ -2026,26 +2267,14 @@ function MeasureGuide({
         viewBox="0 0 150 130"
         className="mx-auto w-full max-w-[170px]"
         role="img"
-        aria-label="Onde medir a largura e a altura do vão"
+        aria-label={guide.label}
       >
-        <rect x="30" y="15" width="90" height="95" fill="#eef3f4" stroke="#a1a1aa" strokeWidth="2" />
-        {[30, 62, 95].map((y) => (
-          <g key={y}>
-            <line x1="36" x2="114" y1={y} y2={y} stroke={arrow} strokeWidth="1.5" />
-            <path d={`M36 ${y} l5 -3 v6 z M114 ${y} l-5 -3 v6 z`} fill={arrow} />
-          </g>
-        ))}
-        {[45, 75, 105].map((x) => (
-          <line key={x} x1={x} x2={x} y1="21" y2="104" stroke="#a1a1aa" strokeWidth="1" strokeDasharray="3 3" />
-        ))}
-        <text x="75" y="126" textAnchor="middle" className="fill-zinc-500 text-[10px]">
-          3 medidas · vale a menor
-        </text>
+        {guide.drawing}
       </svg>
 
       <div>
         <ol className="space-y-2.5 text-sm leading-6 text-zinc-600">
-          {tips.map((tip, index) => (
+          {guide.tips.map((tip, index) => (
             <li key={tip} className="flex gap-3">
               <span className="text-xs tabular-nums text-zinc-400">
                 {pad(index + 1)}
@@ -2095,15 +2324,16 @@ function ReviewRow({ label, value }: { label: string; value: ReactNode }) {
   )
 }
 
-// Planta esquemática: desenha o vão na proporção das medidas digitadas.
+// Planta esquemática: desenha o vão (ou a área da cortina, ou a parede) na
+// proporção das medidas digitadas.
 function DimensionPreview({
   width,
   height,
-  split,
+  accent,
 }: {
   width: number
   height: number
-  split: boolean
+  accent: string
 }) {
   const empty = !width || !height
   const ratio = Math.min(3, Math.max(0.33, empty ? 1.4 : width / height))
@@ -2115,6 +2345,30 @@ function DimensionPreview({
   const y = 20 + (box - h) / 2
 
   const spring = { type: 'spring', stiffness: 160, damping: 22 } as const
+  const variant = guideFor(accent)
+  const opening = variant === 'opening' || variant === 'bathroom'
+  const split = accent === 'window' || accent === 'sliding-door'
+
+  // retângulo que acompanha as medidas, relativo à área desenhada
+  const part = (
+    left: number,
+    top: number,
+    partWidth: number,
+    partHeight: number,
+    props: SVGProps<SVGRectElement>,
+  ) => (
+    <motion.rect
+      initial={false}
+      animate={{
+        attrX: x + w * left,
+        attrY: y + h * top,
+        width: w * partWidth,
+        height: h * partHeight,
+      }}
+      transition={spring}
+      {...(props as object)}
+    />
+  )
 
   return (
     <div className="mx-auto w-full max-w-[240px] rounded-[1.5rem] bg-white p-4 ring-1 ring-black/5">
@@ -2123,22 +2377,55 @@ function DimensionPreview({
         className={`w-full transition-opacity duration-500 ${empty ? 'opacity-40' : ''}`}
         aria-hidden="true"
       >
-        <motion.rect
-          initial={false}
-          animate={{ attrX: x, attrY: y, width: w, height: h }}
-          transition={spring}
-          fill="#eef3f4"
-          stroke="#18181b"
-          strokeWidth={5}
-        />
+        <defs>
+          {/* pregas do tecido, sempre do mesmo tamanho */}
+          <pattern id="preview-folds" width="9" height="10" patternUnits="userSpaceOnUse">
+            <rect width="9" height="10" fill="#e7e1d6" />
+            <rect width="3" height="10" fill="#d6cdbd" />
+          </pattern>
+        </defs>
 
-        {split && (
+        {opening &&
+          part(0, 0, 1, 1, { fill: '#eef3f4', stroke: '#18181b', strokeWidth: 5 })}
+
+        {opening && split && (
           <motion.line
             animate={{ x1: x + w / 2, x2: x + w / 2, y1: y, y2: y + h }}
             transition={spring}
             stroke="#18181b"
             strokeWidth={3}
           />
+        )}
+
+        {/* cortina: área a cobrir, janela atrás e dois painéis */}
+        {variant === 'curtain' && (
+          <>
+            {part(0, 0, 1, 1, { fill: '#f4f4f5', stroke: '#d4d4d8', strokeDasharray: '4 3' })}
+            {part(0.2, 0.14, 0.6, 0.56, { fill: '#eef3f4', stroke: '#a1a1aa', strokeWidth: 2 })}
+            {part(0, 0, 0.26, 1, { fill: 'url(#preview-folds)' })}
+            {part(0.74, 0, 0.26, 1, { fill: 'url(#preview-folds)' })}
+            {part(-0.02, -0.01, 1.04, 0.025, { fill: '#18181b', rx: 1.5 })}
+          </>
+        )}
+
+        {/* persiana: janela com a tela meio descida */}
+        {variant === 'blind' && (
+          <>
+            {part(0, 0, 1, 1, { fill: '#eef3f4', stroke: '#18181b', strokeWidth: 4 })}
+            {part(0.03, 0.03, 0.94, 0.58, { fill: '#ddd7cb' })}
+            {part(0.03, 0.03, 0.94, 0.07, { fill: '#a1a1aa', rx: 2 })}
+            {part(0.03, 0.59, 0.94, 0.025, { fill: '#71717a' })}
+          </>
+        )}
+
+        {/* planejado: parede com armários em cima e embaixo */}
+        {variant === 'wall' && (
+          <>
+            {part(0, 0, 1, 1, { fill: '#f4f4f5', stroke: '#18181b', strokeWidth: 2 })}
+            {part(0.05, 0.06, 0.9, 0.28, { fill: '#e8e2d8', stroke: '#a1a1aa' })}
+            {part(0.05, 0.62, 0.9, 0.33, { fill: '#e8e2d8', stroke: '#a1a1aa' })}
+            {part(0.03, 0.6, 0.94, 0.03, { fill: '#18181b' })}
+          </>
         )}
 
         {/* cota horizontal */}

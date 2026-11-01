@@ -2,12 +2,20 @@
 // (seusite.com/<slug>) escolhe a configuração. Sem slug, ou com um slug
 // desconhecido, abre o cliente padrão.
 
+import { cortinasDemo } from './cortinas-demo'
 import { esquadriasPrime } from './esquadrias-prime'
+import { niches } from './niches'
+import { planejadosDemo } from './planejados-demo'
 import { prospects } from './prospects'
 import type { ClientConfig } from './types'
 
 // Para adicionar um cliente: importe a configuração e inclua na lista
-const clients: ClientConfig[] = [esquadriasPrime, ...prospects]
+const clients: ClientConfig[] = [
+  esquadriasPrime,
+  cortinasDemo,
+  planejadosDemo,
+  ...prospects,
+]
 
 const defaultClient = esquadriasPrime
 
@@ -17,6 +25,10 @@ function resolveClient() {
 }
 
 export const client = resolveClient()
+
+// textos do ramo da empresa (esquadrias, cortinas ou planejados)
+export const niche = client.niche ?? 'esquadrias'
+export const nicheCopy = niches[niche]
 
 export const brandName = [client.brand.name, client.brand.highlight]
   .filter(Boolean)

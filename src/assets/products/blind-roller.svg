@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#efede8"/>
+      <stop offset="1" stop-color="#e3e0d9"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d8d2c7"/>
+      <stop offset="1" stop-color="#cbc4b7"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6f9f9"/>
+      <stop offset=".5" stop-color="#d9e5e8"/>
+      <stop offset="1" stop-color="#eef3f4"/>
+    </linearGradient>
+    <linearGradient id="fabric" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9d3c7"/>
+      <stop offset="1" stop-color="#e4dfd5"/>
+    </linearGradient>
+    <filter id="blur"><feGaussianBlur stdDeviation="14"/></filter>
+  </defs>
+  <rect width="1200" height="900" fill="url(#wall)"/>
+  <rect y="760" width="1200" height="140" fill="url(#floor)"/>
+  <rect y="750" width="1200" height="12" fill="#f4f2ee"/>
+  <!-- janela -->
+  <rect x="360" y="190" width="480" height="500" fill="#52525b"/>
+  <rect x="372" y="202" width="456" height="476" fill="url(#glass)"/>
+  <rect x="595" y="202" width="10" height="476" fill="#52525b"/>
+  <rect x="350" y="690" width="500" height="14" fill="#f4f2ee"/>
+  <!-- persiana rolô meio descida -->
+  <rect x="380" y="200" width="440" height="330" fill="#000" opacity=".12" filter="url(#blur)"/>
+  <rect x="372" y="196" width="456" height="324" fill="url(#fabric)"/>
+  <rect x="372" y="514" width="456" height="12" rx="3" fill="#a8a196"/>
+  <rect x="352" y="166" width="496" height="36" rx="10" fill="#f6f5f2"/>
+  <rect x="352" y="196" width="496" height="6" fill="#000" opacity=".06"/>
+  <!-- corrente -->
+  <line x1="808" y1="202" x2="808" y2="600" stroke="#9a948a" stroke-width="4" stroke-dasharray="2 6" stroke-linecap="round"/>
+</svg>

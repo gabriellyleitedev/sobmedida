@@ -181,6 +181,22 @@ aprova pelo WhatsApp (é o caso das empresas em prospecção, que não herdam a
 chave fictícia do demo). O sinal padrão fica em `depositPercent` (sem ele, 30%).
 O site não confirma o pagamento: confira o comprovante antes de produzir.
 
+## Tipos de pedido, origem e rotinas
+
+- **Tipo** na aba Orçamentos: `Completo`, `Rápido` (só foto e WhatsApp),
+  `Balcão` (a equipe preencheu, abrindo o link com `?balcao`) e `Incompleto`
+  (deixou nome e WhatsApp e saiu antes de enviar).
+- **Origem**: `?origem=instagram` (ou `utm_source`) no link; sem isso, o site
+  de onde a pessoa veio. No balcão, o canal que o atendente marca.
+- **Enviados**: cada orçamento enviado ou copiado em `novo-orcamento`.
+- **Rotinas**: no editor do Apps Script, rode `instalarGatilhos` uma vez.
+  - Todo dia, às 8h: e-mail com os orçamentos sem aprovação há 2 e há 5 dias,
+    cada um com o lembrete pronto num link do WhatsApp.
+  - Todo dia 1º: resumo do mês por e-mail e na aba **Resumo**.
+
+Guia de instalação na empresa (saudação do WhatsApp Business, links com
+origem, balcão): `docs/guia-whatsapp-business.md`.
+
 ## Stack
 
 React 19, TypeScript, Vite, Tailwind CSS 4, Framer Motion e Lucide.
