@@ -1,9 +1,6 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
-import { brandLabel, prospectBrands } from './src/clients/brands.ts'
 
 const siteUrl = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? 'orcamento-esquadrias.vercel.app'}`
 
@@ -38,25 +35,6 @@ function linkPreviews(): Plugin {
         /<title>.*<\/title>/,
         previewTags('Orçamento sob medida', defaultDescription, '/og/default.jpg', siteUrl),
       )
-    },
-    closeBundle() {
-      const dist = join(import.meta.dirname, 'dist')
-      const html = readFileSync(join(dist, 'index.html'), 'utf8')
-      const head = /<title>[\s\S]*?<meta name="twitter:card"[^>]*\/>/
-
-      for (const { slug, brand, hero } of prospectBrands) {
-        const page = html.replace(
-          head,
-          previewTags(
-            `${brandLabel(brand)} · Orçamento sob medida`,
-            hero?.text ?? defaultDescription,
-            `/og/${slug}.jpg`,
-            `${siteUrl}/${slug}`,
-          ),
-        )
-        mkdirSync(join(dist, slug), { recursive: true })
-        writeFileSync(join(dist, slug, 'index.html'), page)
-      }
     },
   }
 }

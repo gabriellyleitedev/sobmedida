@@ -6,7 +6,6 @@ import { cortinasDemo } from './cortinas-demo'
 import { esquadriasPrime } from './esquadrias-prime'
 import { niches } from './niches'
 import { planejadosDemo } from './planejados-demo'
-import { prospects } from './prospects'
 import type { ClientConfig } from './types'
 
 // Para adicionar um cliente: importe a configuração e inclua na lista
@@ -14,7 +13,6 @@ const clients: ClientConfig[] = [
   esquadriasPrime,
   cortinasDemo,
   planejadosDemo,
-  ...prospects,
 ]
 
 const defaultClient = esquadriasPrime

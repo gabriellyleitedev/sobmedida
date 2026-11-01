@@ -23,7 +23,7 @@ import { FieldLabel, Shell } from './ui'
 
 // empresas em prospecção herdam a configuração do demo; a chave fictícia não
 // pode aparecer com a marca de outra empresa
-const pix = client.prospect ? undefined : client.pix
+const pix = client.pix
 
 const openWhatsApp = (text: string) =>
   window.open(whatsappLink(text), '_blank', 'noopener')

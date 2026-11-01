@@ -63,8 +63,6 @@ export type ClientConfig = {
   leadsWebhook?: string
   // Textos da abertura; o que faltar usa o texto padrão do ramo
   hero?: Hero
-  // Empresa em prospecção: o rodapé diz para quem a demonstração foi feita
-  prospect?: boolean
   // Quem recebe o sinal do orçamento por link. Sem isso, o cliente aprova
   // pelo WhatsApp. A chave vem sempre daqui, nunca do link.
   pix?: { key: string; name: string; city: string }

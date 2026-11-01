@@ -79,15 +79,21 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 24px; border-radius: 999px; border: 1px solid transparent; font: 500 var(--fs-base)/1 var(--sans); text-decoration: none; cursor: pointer; transition: transform .4s cubic-bezier(.2,.8,.2,1), background-color .3s, border-color .3s; }
 .btn:hover { transform: translateY(-1px); }
-.btn-lime { background: var(--lime); color: var(--black); }
 .btn-dark { background: var(--ink); color: var(--white); }
-/* Botão do topo: o mesmo verde dos outros botões do site; no hover clareia, sobe 1px e a seta anda */
-.btn-top { background: var(--lime); color: var(--black); min-height: 44px; padding: 0 18px 0 20px; gap: 8px; cursor: pointer;
-  transition: background-color .3s ease, color .3s ease, transform .3s ease, box-shadow .3s ease; }
-.btn-top .arr { display: inline-block; transition: transform .3s ease; }
-.btn-top:hover { background: #2BD11C; transform: translateY(-1px); box-shadow: 0 10px 24px -12px rgba(31,186,17,.8); }
-.btn-top:hover .arr { transform: translateX(3px); }
-.btn-top:active { transform: none; box-shadow: none; }
+/* Botão principal: grafite com a seta num círculo verde. O verde fica só no detalhe, não no botão inteiro */
+.btn-lime, .btn-top { position: relative; gap: 14px; padding: 0 6px 0 24px; background: #161816; color: #fff; font-weight: 500; letter-spacing: -.01em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 1px 2px rgba(0,0,0,.18), 0 12px 28px -16px rgba(0,0,0,.55);
+  transition: background-color .3s ease, box-shadow .3s ease, transform .3s ease; }
+.btn-top { min-height: 44px; padding-left: 20px; padding-right: 5px; gap: 12px; }
+.btn .ic { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--lime); color: #0B0C0B; overflow: hidden; }
+.btn-top .ic { width: 34px; height: 34px; }
+.btn .ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.btn-lime:hover, .btn-top:hover { background: #262926; transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 1px 2px rgba(0,0,0,.18), 0 16px 32px -16px rgba(0,0,0,.6); }
+.btn-lime:hover .ic svg, .btn-top:hover .ic svg { transform: translateX(2px); }
+.btn-lime:active, .btn-top:active { transform: none; }
+/* No bloco escuro do rodapé, o botão fica claro */
+.f-cta .btn-lime { background: #F4F5F3; color: #0B0C0B; box-shadow: inset 0 -1px 0 rgba(0,0,0,.08), 0 12px 28px -16px rgba(0,0,0,.6); }
+.f-cta .btn-lime:hover { background: #fff; }
 .btn-line { border-color: var(--rule); color: var(--on-light); background: transparent; }
 .btn-line:hover { border-color: var(--on-light); }
 .rv { transition: opacity .9s ease, transform 1s cubic-bezier(.2,.8,.2,1); }
@@ -730,7 +736,7 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
       <a class="link" href="#como">Como funciona</a>
       <a class="link" href="#preco">Preço</a>
       <a class="link" href="#quem">Para quem</a>
-      <a class="btn btn-top" href="#topo" id="topCta">Testar agora <span class="arr" aria-hidden="true">→</span></a>
+      <a class="btn btn-top" href="#topo" id="topCta">Testar agora<span class="ic" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></a>
       <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mMenu" aria-label="Abrir menu"><span></span><span></span></button>
     </nav>
   </div>
@@ -823,7 +829,7 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
         </fieldset>
         <div class="swatches" id="swatches" role="group" aria-label="Cor da sua marca"><span class="lab">Cor da marca</span></div>
         <div class="hero-act">
-          <button class="btn btn-lime" type="submit">Ver como fica na minha empresa →</button>
+          <button class="btn btn-lime" type="submit">Ver como fica na minha empresa<span class="ic" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></button>
           <p class="note">Pedido de teste em 1 minuto, direto no seu WhatsApp.</p>
         </div>
       </div>
@@ -1015,7 +1021,7 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
         <!-- Opção para a dona decidir: uma garantia, por exemplo "Se não ficar no ar em 7 dias, você recebe o dinheiro de volta." Só publicar se for cumprir. -->
       </div>
       <div class="price-ctas">
-        <a class="btn btn-lime" href="demo.html" id="priceDemo">Testar com a minha empresa →</a>
+        <a class="btn btn-lime" href="demo.html" id="priceDemo">Testar com a minha empresa<span class="ic" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></a>
         <a class="btn btn-line" href="https://wa.me/5511978845738?text=Ol%C3%A1!%20Vi%20o%20SobMedida%20e%20quero%20saber%20mais." target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 0 0-5.6 9.8L1.5 14.5l3.3-.9A6.5 6.5 0 1 0 8 1.5z"/></svg>Falar comigo no WhatsApp</a>
         <p class="contact">(11) 97884-5738</p>
       </div>
@@ -1047,7 +1053,7 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
       <h2>Seu próximo orçamento pode chegar pronto hoje à noite.</h2>
       <p class="f-sub">Veja como fica com o nome e a cor da <span class="co" data-co>sua empresa</span>.</p>
       <div class="f-act">
-        <a class="btn btn-lime" href="#topo" data-try>Testar com a minha empresa →</a>
+        <a class="btn btn-lime" href="#topo" data-try>Testar com a minha empresa<span class="ic" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></a>
         <a class="btn f-wa" href="https://wa.me/5511978845738?text=Ol%C3%A1!%20Vi%20o%20SobMedida%20e%20quero%20saber%20mais." target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 0 0-5.6 9.8L1.5 14.5l3.3-.9A6.5 6.5 0 1 0 8 1.5z"/></svg>Falar no WhatsApp</a>
       </div>
     </div>
