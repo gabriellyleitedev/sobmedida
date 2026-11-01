@@ -164,6 +164,23 @@ do navegador), com empresa, dispositivo e origem. Serve para saber quais
 empresas em prospecção abriram a demonstração. Acessos em `localhost` não
 entram.
 
+## Orçamento com sinal via Pix
+
+1. A empresa abre `seusite.com/<slug>/novo-orcamento`, preenche cliente, itens,
+   prazo, validade e % do sinal, e envia o link pelo WhatsApp (ou copia).
+   Dá para abrir já preenchido: `?pedido=EP-12&nome=Maria&whats=11999999999&item=Janela`.
+2. O cliente abre `seusite.com/<slug>/orcamento#...`, vê o orçamento e clica em
+   **Aprovar e pagar sinal via Pix**: aparece o QR code e o Pix copia e cola
+   com o valor do sinal. Depois, **Enviar comprovante** abre o WhatsApp da
+   empresa.
+3. Cada aprovação vira uma linha na aba **Aprovações** e um e-mail.
+
+Os dados do orçamento vão no próprio link. A chave Pix, o nome e a cidade vêm
+só de `pix` na configuração do cliente, nunca do link. Sem `pix`, o cliente
+aprova pelo WhatsApp (é o caso das empresas em prospecção, que não herdam a
+chave fictícia do demo). O sinal padrão fica em `depositPercent` (sem ele, 30%).
+O site não confirma o pagamento: confira o comprovante antes de produzir.
+
 ## Stack
 
 React 19, TypeScript, Vite, Tailwind CSS 4, Framer Motion e Lucide.

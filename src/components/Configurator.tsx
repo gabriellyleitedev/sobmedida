@@ -7,10 +7,14 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowLeft,
   ArrowRight,
+  Camera,
   Check,
+  ChevronDown,
   ImagePlus,
+  MessageCircle,
   Minus,
   Plus,
+  Ruler,
   X,
 } from 'lucide-react'
 import {
@@ -24,6 +28,12 @@ import { client, directMessage, whatsappLink } from '../clients'
 import type { Product } from '../clients/types'
 import { estimatePrice } from '../lib/estimate'
 import { recordLead } from '../lib/leads'
+import {
+  counterMode,
+  leadOrigin,
+  saveAttendant,
+  savedAttendant,
+} from '../lib/session'
 import { BrandMark } from './BrandMark'
 
 type ConfiguratorProps = {
@@ -51,6 +61,8 @@ type FormData = {
   phone: string
   email: string
   notes: string
+  attendant: string
+  channel: string
 }
 
 type Reference = {
@@ -78,6 +90,8 @@ const initialForm: FormData = {
   phone: '',
   email: '',
   notes: '',
+  attendant: '',
+  channel: '',
 }
 
 const steps = ['Configuração', 'Seus dados', 'Revisão']
@@ -87,6 +101,14 @@ const workTypes = ['Construção nova', 'Reforma', 'Troca de esquadria existente
 const installationOptions = ['Com instalação', 'Só fornecimento', 'Ainda não sei']
 
 const timelines = ['Imediato', 'Até 30 dias', '1 a 3 meses', 'Só pesquisando']
+
+// modo balcão: por onde o cliente falou com a equipe
+const channels = ['WhatsApp', 'Instagram', 'Telefone', 'Na loja', 'Indicação', 'Outro']
+
+// Completo: passou pelas 3 etapas. Rápido: só foto e contato, para quem não
+// sabe a medida. Balcão: a equipe preencheu pelo cliente. Incompleto: deixou
+// nome e WhatsApp e saiu antes de enviar.
+type RequestType = 'Completo' | 'Rápido' | 'Balcão' | 'Incompleto'
 
 type CepStatus = 'idle' | 'loading' | 'found' | 'error'
 
@@ -153,11 +175,19 @@ const createRequestCode = () =>
 
 export function Configurator({ product, onClose }: ConfiguratorProps) {
   const [step, setStep] = useState(0)
+  // pedido rápido: quem não sabe a medida manda foto e contato
+  const [quick, setQuick] = useState(false)
+  // balcão: a equipe pode deixar a medida para a visita técnica
+  const [measureLater, setMeasureLater] = useState(false)
+  const [showGuide, setShowGuide] = useState(false)
+  // o código nasce com o pedido, para o incompleto e o enviado se ligarem
+  const [code] = useState(createRequestCode)
   // material e vidro únicos já vêm definidos pelo produto
   const [form, setForm] = useState<FormData>(() => ({
     ...initialForm,
     material: product.materials.length === 1 ? product.materials[0] : '',
     glass: product.glassOptions?.length === 1 ? product.glassOptions[0] : '',
+    attendant: counterMode ? savedAttendant() : '',
   }))
   const [references, setReferences] = useState<Reference[]>([])
   const [attempted, setAttempted] = useState(false)
@@ -259,11 +289,20 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
 
   const glassOptions = product.glassOptions ?? []
 
-  const missing: Partial<Record<keyof FormData, boolean>> =
-    step === 0
+  const phoneMissing = digits(form.phone).length < 10
+  const emailInvalid =
+    Boolean(form.email.trim()) &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
+  const skipMeasures = counterMode && measureLater
+
+  // no balcão, o endereço é opcional (o cliente nem sempre passa na hora);
+  // em compensação, o pedido registra quem atendeu e por onde ele chegou
+  const missing: Partial<Record<keyof FormData, boolean>> = quick
+    ? { name: !form.name.trim(), phone: phoneMissing, email: emailInvalid }
+    : step === 0
       ? {
-          width: !Number(form.width),
-          height: !Number(form.height),
+          width: !skipMeasures && !Number(form.width),
+          height: !skipMeasures && !Number(form.height),
           material: product.materials.length > 1 && !form.material,
           glass: glassOptions.length > 1 && !form.glass,
           workType: !form.workType,
@@ -273,15 +312,21 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
       : step === 1
         ? {
             name: !form.name.trim(),
-            phone: digits(form.phone).length < 10,
-            email:
-              Boolean(form.email.trim()) &&
-              !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()),
-            cep: digits(form.cep).length !== 8,
-            street: !form.street.trim(),
-            number: !form.number.trim(),
-            district: !form.district.trim(),
-            city: !form.city.trim(),
+            phone: phoneMissing,
+            email: emailInvalid,
+            ...(counterMode
+              ? {
+                  attendant: !form.attendant.trim(),
+                  channel: !form.channel,
+                  cep: Boolean(form.cep) && digits(form.cep).length !== 8,
+                }
+              : {
+                  cep: digits(form.cep).length !== 8,
+                  street: !form.street.trim(),
+                  number: !form.number.trim(),
+                  district: !form.district.trim(),
+                  city: !form.city.trim(),
+                }),
           }
         : {}
 
@@ -309,90 +354,10 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
     goTo(step + 1)
   }
 
-  // a solicitação chega para a empresa já organizada, pronta para o vendedor
-  function buildRequestMessage(code: string) {
-    const lines = [
-      `*Nova solicitação de orçamento — ${code}*`,
-      '',
-      `*Produto:* ${product.name} (${product.category})`,
-      ...reviewRows.map((row) => `*${row.label}:* ${row.value}`),
-    ]
-
-    // as fotos ficam só no navegador do cliente; ele as envia na conversa
-    if (references.length > 0)
-      lines.push(
-        `*Fotos de referência:* ${references.length} (envio as imagens a seguir nesta conversa)`,
-      )
-    if (form.notes.trim()) lines.push(`*Observações:* ${form.notes.trim()}`)
-    if (estimate) lines.push(`*Estimativa exibida no site:* ${estimate}`)
-
-    lines.push(
-      '',
-      '*Contato*',
-      `Nome: ${form.name.trim()}`,
-      `WhatsApp: ${form.phone}`,
-    )
-    if (form.email.trim()) lines.push(`E-mail: ${form.email.trim()}`)
-
-    return lines.join('\n')
-  }
-
-  function handleSubmit() {
-    const code = createRequestCode()
-
-    // abre dentro do clique para não ser barrado pelo bloqueador de pop-up
-    window.open(whatsappLink(buildRequestMessage(code)), '_blank', 'noopener')
-
-    recordLead({
-      Código: code,
-      Produto: product.name,
-      Categoria: product.category,
-      'Largura (mm)': Number(form.width),
-      'Altura (mm)': Number(form.height),
-      Quantidade: form.quantity,
-      Material: form.material,
-      Cor: form.color,
-      Vidro: form.glass,
-      'Tipo de obra': form.workType,
-      Instalação: form.installation,
-      Prazo: form.timeline,
-      CEP: form.cep,
-      Endereço: address,
-      Cidade: form.city.trim(),
-      Nome: form.name.trim(),
-      WhatsApp: form.phone,
-      'E-mail': form.email.trim(),
-      Observações: form.notes.trim(),
-      Fotos: references.length,
-      Estimativa: estimate ?? '',
-    })
-
-    setProtocol(code)
-    scrollToTop()
-  }
-
-  function handleReferences(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? [])
-    const room = MAX_REFERENCES - references.length
-
-    const added = files.slice(0, room).map((file) => ({
-      name: file.name,
-      url: URL.createObjectURL(file),
-    }))
-
-    setReferences((current) => [...current, ...added])
-    event.target.value = ''
-  }
-
-  function removeReference(url: string) {
-    URL.revokeObjectURL(url)
-    setReferences((current) =>
-      current.filter((reference) => reference.url !== url),
-    )
-  }
-
   const subject = subjectByCategory[product.category] ?? 'seu projeto'
-  const measures = `${formatMeasure(form.width)} × ${formatMeasure(form.height)} mm`
+  const measures = skipMeasures
+    ? 'A confirmar na visita'
+    : `${formatMeasure(form.width)} × ${formatMeasure(form.height)} mm`
   const units = `${pad(form.quantity)} ${form.quantity === 1 ? 'unidade' : 'unidades'}`
   const estimate = estimatePrice(
     product,
@@ -406,7 +371,8 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
     .join(' · ')
 
   const address = [
-    `${form.street.trim()}, ${form.number.trim()}`,
+    form.street.trim() &&
+      [form.street.trim(), form.number.trim()].filter(Boolean).join(', '),
     form.complement.trim(),
     form.district.trim(),
     form.city.trim(),
@@ -436,8 +402,163 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
     { label: 'Tipo de obra', value: form.workType },
     { label: 'Instalação', value: form.installation },
     { label: 'Prazo', value: form.timeline },
-    { label: 'Endereço da obra', value: address },
+    { label: 'Endereço da obra', value: address || 'A combinar' },
   ]
+
+  // a solicitação chega para a empresa já organizada, pronta para o vendedor
+  function buildRequestMessage() {
+    const lines = quick
+      ? [
+          `*Pedido rápido — ${code}*`,
+          '',
+          `*Produto:* ${product.name} (${product.category})`,
+          '*Medidas:* não sei, envio foto do local',
+          ...(form.city.trim() ? [`*Cidade:* ${form.city.trim()}`] : []),
+        ]
+      : [
+          `*Nova solicitação de orçamento — ${code}*`,
+          '',
+          `*Produto:* ${product.name} (${product.category})`,
+          ...reviewRows.map((row) => `*${row.label}:* ${row.value}`),
+        ]
+
+    // as fotos ficam só no navegador do cliente; ele as envia na conversa
+    if (references.length > 0)
+      lines.push(
+        `*Fotos de referência:* ${references.length} (envio as imagens a seguir nesta conversa)`,
+      )
+    if (form.notes.trim()) lines.push(`*Observações:* ${form.notes.trim()}`)
+    if (estimate && !quick) lines.push(`*Estimativa exibida no site:* ${estimate}`)
+
+    lines.push(
+      '',
+      '*Contato*',
+      `Nome: ${form.name.trim()}`,
+      `WhatsApp: ${form.phone}`,
+    )
+    if (form.email.trim()) lines.push(`E-mail: ${form.email.trim()}`)
+
+    return lines.join('\n')
+  }
+
+  // link da página que monta o orçamento com Pix, já com os dados do pedido
+  function quoteLink() {
+    const params = new URLSearchParams({
+      pedido: code,
+      nome: form.name.trim(),
+      whats: digits(form.phone),
+      item: quick || skipMeasures
+        ? product.name
+        : `${product.name} ${measures} · ${units}`,
+    })
+    return `${location.origin}/${client.slug}/novo-orcamento?${params}`
+  }
+
+  function leadRow(type: RequestType) {
+    const filled = !quick && !skipMeasures
+    return {
+      Código: code,
+      Tipo: type,
+      Origem: counterMode ? form.channel : leadOrigin,
+      ...(counterMode ? { Atendente: form.attendant.trim() } : {}),
+      Produto: product.name,
+      Categoria: product.category,
+      'Largura (mm)': filled ? Number(form.width) || '' : '',
+      'Altura (mm)': filled ? Number(form.height) || '' : '',
+      Quantidade: quick ? '' : form.quantity,
+      Material: quick ? '' : form.material,
+      Cor: quick ? '' : form.color,
+      Vidro: quick ? '' : form.glass,
+      'Tipo de obra': quick ? '' : form.workType,
+      Instalação: quick ? '' : form.installation,
+      Prazo: quick ? '' : form.timeline,
+      CEP: form.cep,
+      Endereço: form.street.trim() ? address : '',
+      Cidade: form.city.trim(),
+      Nome: form.name.trim(),
+      WhatsApp: form.phone,
+      'E-mail': form.email.trim(),
+      Observações: form.notes.trim(),
+      Fotos: references.length,
+      Estimativa: (!quick && estimate) || '',
+      ...(type === 'Incompleto'
+        ? { 'Parou em': quick ? 'Pedido rápido' : steps[step] }
+        : { 'Montar orçamento': quoteLink() }),
+    }
+  }
+
+  function handleSubmit() {
+    if (quick && hasMissing) {
+      handleContinue()
+      return
+    }
+
+    // enviado não vira "incompleto" ao abrir o WhatsApp
+    incompleteSentRef.current = true
+
+    if (counterMode) {
+      saveAttendant(form.attendant)
+    } else {
+      // abre dentro do clique para não ser barrado pelo bloqueador de pop-up
+      window.open(whatsappLink(buildRequestMessage()), '_blank', 'noopener')
+    }
+
+    recordLead(leadRow(counterMode ? 'Balcão' : quick ? 'Rápido' : 'Completo'))
+
+    setProtocol(code)
+    scrollToTop()
+  }
+
+  // Quem deixou nome e WhatsApp e foi embora antes de enviar não some: o que
+  // já foi preenchido chega como "Incompleto", uma vez por pedido. Dispara ao
+  // fechar o configurador, ao trocar de aba/app ou ao fechar a página.
+  const leaveRef = useRef<() => void>(() => {})
+  const incompleteSentRef = useRef(false)
+
+  useEffect(() => {
+    leaveRef.current = () => {
+      if (counterMode || protocol || incompleteSentRef.current) return
+      if (!form.name.trim() || phoneMissing) return
+      incompleteSentRef.current = true
+      recordLead(leadRow('Incompleto'))
+    }
+  })
+
+  useEffect(() => {
+    const leave = () => leaveRef.current()
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') leave()
+    }
+    window.addEventListener('pagehide', leave)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('pagehide', leave)
+      document.removeEventListener('visibilitychange', onVisibility)
+      leave()
+    }
+  }, [])
+
+  function handleReferences(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? [])
+    const room = MAX_REFERENCES - references.length
+
+    const added = files.slice(0, room).map((file) => ({
+      name: file.name,
+      url: URL.createObjectURL(file),
+    }))
+
+    setReferences((current) => [...current, ...added])
+    event.target.value = ''
+  }
+
+  function removeReference(url: string) {
+    URL.revokeObjectURL(url)
+    setReferences((current) =>
+      current.filter((reference) => reference.url !== url),
+    )
+  }
+
+
 
   /* ---------------------------------------------------------------- */
   /* Etapa 01 — configuração                                          */
@@ -451,20 +572,117 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         text="As medidas podem ser aproximadas. Nossa equipe confirma tudo antes do orçamento final."
       />
 
-      <p className="mt-6 text-sm text-zinc-500">
-        Prefere conversar?{' '}
-        <a
-          href={whatsappLink(directMessage)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-medium text-zinc-950 underline underline-offset-4"
-        >
-          Fale direto no WhatsApp
-        </a>
-      </p>
+      {/* dois atalhos para quem não vai preencher tudo: ninguém fica sem caminho */}
+      {!counterMode && (
+        <div className="mt-8 grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => {
+              setQuick(true)
+              setAttempted(false)
+              scrollToTop()
+            }}
+            className="group flex items-center gap-4 rounded-2xl bg-white p-4 text-left ring-1 ring-black/5 transition hover:ring-zinc-950"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-white">
+              <Camera size={17} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">
+                Não sabe a medida?
+              </span>
+              <span className="block text-xs text-zinc-500">
+                Pedido rápido: só uma foto e o seu WhatsApp
+              </span>
+            </span>
+            <ArrowRight
+              size={15}
+              className="ml-auto shrink-0 text-zinc-400 transition-transform group-hover:translate-x-1 group-hover:text-zinc-950"
+            />
+          </button>
+
+          <a
+            href={whatsappLink(directMessage)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex items-center gap-4 rounded-2xl bg-white p-4 text-left ring-1 ring-black/5 transition hover:ring-zinc-950"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-950">
+              <MessageCircle size={17} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">
+                Prefere conversar?
+              </span>
+              <span className="block text-xs text-zinc-500">
+                Fale direto no WhatsApp
+              </span>
+            </span>
+            <ArrowRight
+              size={15}
+              className="ml-auto shrink-0 text-zinc-400 transition-transform group-hover:translate-x-1 group-hover:text-zinc-950"
+            />
+          </a>
+        </div>
+      )}
 
       <Block number="01" title="Dimensões" text="Largura e altura do vão.">
-        <div className="grid gap-10 sm:grid-cols-[1fr_auto] sm:items-center">
+        <button
+          type="button"
+          onClick={() => setShowGuide((open) => !open)}
+          aria-expanded={showGuide}
+          className="-mt-4 mb-6 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-medium ring-1 ring-black/5 transition hover:ring-zinc-950"
+        >
+          <Ruler size={14} />
+          Como medir?
+          <ChevronDown
+            size={14}
+            className={`transition-transform ${showGuide ? 'rotate-180' : ''}`}
+          />
+        </button>
+
+        <AnimatePresence initial={false}>
+          {showGuide && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.4, ease }}
+              className="overflow-hidden"
+            >
+              <MeasureGuide
+                accent={product.accent}
+                onQuick={
+                  counterMode
+                    ? undefined
+                    : () => {
+                        setQuick(true)
+                        setAttempted(false)
+                        scrollToTop()
+                      }
+                }
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {counterMode && (
+          <label className="mb-8 flex w-fit cursor-pointer items-center gap-3 rounded-full bg-white px-4 py-2.5 text-sm ring-1 ring-black/5">
+            <input
+              type="checkbox"
+              checked={measureLater}
+              onChange={(event) => setMeasureLater(event.target.checked)}
+              className="h-4 w-4 accent-zinc-950"
+            />
+            Medida a confirmar na visita
+          </label>
+        )}
+
+        <div
+          className={`grid gap-10 sm:grid-cols-[1fr_auto] sm:items-center ${
+            skipMeasures ? 'pointer-events-none opacity-40' : ''
+          }`}
+        >
           <div className="space-y-8">
             <div className="grid grid-cols-2 gap-6">
               <MeasureInput
@@ -687,55 +905,11 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
           As imagens aparecem só aqui, como prévia, e não são enviadas
           automaticamente. Depois de abrir o WhatsApp, anexe-as na conversa.
         </p>
-        <div className="grid grid-cols-3 gap-3">
-          {references.map((reference) => (
-            <motion.div
-              key={reference.url}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="group relative aspect-square overflow-hidden rounded-2xl bg-zinc-200"
-            >
-              <img
-                src={reference.url}
-                alt={reference.name}
-                className="h-full w-full object-cover"
-              />
-              <button
-                type="button"
-                onClick={() => removeReference(reference.url)}
-                aria-label={`Remover ${reference.name}`}
-                className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-zinc-950 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 max-lg:opacity-100"
-              >
-                <X size={14} />
-              </button>
-            </motion.div>
-          ))}
-
-          {references.length < MAX_REFERENCES && (
-            <label
-              className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-zinc-300 bg-white/60 p-4 text-center text-zinc-500 transition-colors hover:border-zinc-950 hover:text-zinc-950 ${
-                references.length === 0
-                  ? 'col-span-3 py-10'
-                  : 'aspect-square'
-              }`}
-            >
-              <ImagePlus size={22} strokeWidth={1.5} />
-              <span className="text-sm font-medium">Adicionar imagem</span>
-              {references.length === 0 && (
-                <span className="text-xs text-zinc-400">
-                  JPG ou PNG · até {MAX_REFERENCES} imagens
-                </span>
-              )}
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleReferences}
-                className="sr-only"
-              />
-            </label>
-          )}
-        </div>
+        <PhotoPicker
+          references={references}
+          onAdd={handleReferences}
+          onRemove={removeReference}
+        />
 
         <FieldLabel className="mt-8">Observações</FieldLabel>
 
@@ -751,6 +925,100 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
   )
 
   /* ---------------------------------------------------------------- */
+  /* Pedido rápido — para quem não sabe a medida                      */
+  /* ---------------------------------------------------------------- */
+
+  const quickStep = (
+    <>
+      <StepIntro
+        eyebrow="Pedido rápido"
+        title="Manda uma foto. A gente cuida do resto."
+        text="Sem medida, sem formulário longo. A equipe vê a foto e te responde no WhatsApp."
+      />
+
+      <button
+        type="button"
+        onClick={() => {
+          setQuick(false)
+          setAttempted(false)
+          scrollToTop()
+        }}
+        className="mt-6 text-sm font-medium text-zinc-500 underline underline-offset-4 transition-colors hover:text-zinc-950"
+      >
+        Sei as medidas: fazer o pedido completo
+      </button>
+
+      <div className="mt-12">
+        <FieldLabel>Foto do local</FieldLabel>
+        <p className="mt-1 text-xs text-zinc-400">
+          Se puder, com a trena aberta no vão.
+        </p>
+        <PhotoPicker
+          references={references}
+          onAdd={handleReferences}
+          onRemove={removeReference}
+        />
+      </div>
+
+      <div className="mt-12 space-y-10">
+        <div>
+          <FieldLabel>Nome</FieldLabel>
+          <LineInput
+            value={form.name}
+            placeholder="Seu nome"
+            autoComplete="name"
+            invalid={isInvalid('name')}
+            onChange={(value) => updateField('name', value)}
+          />
+        </div>
+
+        <div>
+          <FieldLabel>WhatsApp</FieldLabel>
+          <LineInput
+            value={form.phone}
+            placeholder="(11) 99999-9999"
+            inputMode="tel"
+            autoComplete="tel"
+            invalid={isInvalid('phone')}
+            onChange={(value) => updateField('phone', formatPhone(value))}
+          />
+        </div>
+
+        <div>
+          <FieldLabel>
+            Cidade{' '}
+            <span className="normal-case tracking-normal text-zinc-400">
+              (opcional)
+            </span>
+          </FieldLabel>
+          <LineInput
+            value={form.city}
+            placeholder="São Paulo - SP"
+            autoComplete="address-level2"
+            onChange={(value) => updateField('city', value)}
+          />
+        </div>
+
+        <div>
+          <FieldLabel>
+            O que você precisa?{' '}
+            <span className="normal-case tracking-normal text-zinc-400">
+              (opcional)
+            </span>
+          </FieldLabel>
+          <textarea
+            value={form.notes}
+            onChange={(event) => updateField('notes', event.target.value)}
+            placeholder="Ex.: trocar a janela da sala, mais ou menos 2 metros…"
+            rows={3}
+            className="mt-3 w-full resize-none rounded-2xl bg-white px-5 py-4 text-sm leading-6 outline-none ring-1 ring-black/5 transition placeholder:text-zinc-400 focus:ring-zinc-950"
+          />
+        </div>
+      </div>
+    </>
+  )
+
+  /* ---------------------------------------------------------------- */
   /* Etapa 02 — dados de contato                                      */
   /* ---------------------------------------------------------------- */
 
@@ -758,9 +1026,40 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
     <>
       <StepIntro
         eyebrow="Etapa 02"
-        title="Para onde enviamos o retorno?"
-        text="Seu contato e o endereço da obra. Usamos esses dados apenas para dar continuidade ao seu orçamento."
+        title={
+          counterMode
+            ? 'Dados do cliente.'
+            : 'Para onde enviamos o retorno?'
+        }
+        text={
+          counterMode
+            ? 'Endereço é opcional: preencha se o cliente já passou.'
+            : 'Seu contato e o endereço da obra. Usamos esses dados apenas para dar continuidade ao seu orçamento.'
+        }
       />
+
+      {counterMode && (
+        <div className="mt-12 space-y-8 rounded-[1.5rem] bg-white p-6 ring-1 ring-black/5">
+          <div>
+            <FieldLabel>Atendente</FieldLabel>
+            <LineInput
+              value={form.attendant}
+              placeholder="Quem está atendendo"
+              invalid={isInvalid('attendant')}
+              onChange={(value) => updateField('attendant', value)}
+            />
+          </div>
+          <div>
+            <FieldLabel>Como o cliente chegou</FieldLabel>
+            <PillGroup
+              options={channels}
+              value={form.channel}
+              invalid={isInvalid('channel')}
+              onChange={(value) => updateField('channel', value)}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="mt-14 space-y-10">
         <div>
@@ -903,8 +1202,12 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
     <>
       <StepIntro
         eyebrow="Etapa 03"
-        title="Confira seu projeto."
-        text="Estas informações vão na mensagem do WhatsApp para a nossa equipe."
+        title={counterMode ? 'Confira o pedido.' : 'Confira seu projeto.'}
+        text={
+          counterMode
+            ? 'Ao registrar, o pedido entra na planilha com o seu nome.'
+            : 'Estas informações vão na mensagem do WhatsApp para a nossa equipe.'
+        }
       />
 
       <div className="mt-12 overflow-hidden rounded-[2rem] bg-white shadow-[0_40px_100px_-50px_rgba(0,0,0,0.35)] ring-1 ring-black/5">
@@ -985,17 +1288,19 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
             onClick={handleSubmit}
             className="group mt-10 flex w-full items-center justify-center gap-3 rounded-full bg-zinc-950 py-4 text-sm font-medium text-white transition-colors duration-300 hover:bg-zinc-800"
           >
-            Enviar pelo WhatsApp
+            {counterMode ? 'Registrar pedido' : 'Enviar pelo WhatsApp'}
             <ArrowRight
               size={16}
               className="transition-transform duration-500 group-hover:translate-x-1"
             />
           </button>
 
-          <p className="mt-4 text-center text-xs leading-5 text-zinc-400">
-            Sem compromisso. Abrimos o WhatsApp com a mensagem pronta: a
-            solicitação chega à equipe quando você tocar em enviar.
-          </p>
+          {!counterMode && (
+            <p className="mt-4 text-center text-xs leading-5 text-zinc-400">
+              Sem compromisso. Abrimos o WhatsApp com a mensagem pronta: a
+              solicitação chega à equipe quando você tocar em enviar.
+            </p>
+          )}
         </div>
       </div>
     </>
@@ -1021,12 +1326,13 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
       </p>
 
       <h2 className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.045em] sm:text-5xl">
-        Falta só enviar no WhatsApp.
+        {counterMode ? 'Pedido registrado.' : 'Falta só enviar no WhatsApp.'}
       </h2>
 
       <p className="mt-6 max-w-md text-base leading-7 text-zinc-500">
-        Abrimos o WhatsApp com a sua solicitação já escrita. Confira a mensagem
-        e toque em enviar para que ela chegue à nossa equipe.
+        {counterMode
+          ? 'Já está na planilha, com o seu nome e a origem do cliente.'
+          : 'Abrimos o WhatsApp com a sua solicitação já escrita. Confira a mensagem e toque em enviar para que ela chegue à nossa equipe.'}
       </p>
 
       {/* representação compacta do projeto enviado */}
@@ -1043,15 +1349,49 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         />
         <div className="min-w-0">
           <p className="font-semibold tracking-[-0.02em]">{product.name}</p>
-          <p className="mt-1 text-sm text-zinc-500">
-            {measures} · {units}
-          </p>
-          <p className="mt-0.5 text-sm text-zinc-500">
-            {finish} · {form.city.trim()}
-          </p>
+          {quick ? (
+            <p className="mt-1 text-sm text-zinc-500">
+              Pedido rápido · {references.length}{' '}
+              {references.length === 1 ? 'foto' : 'fotos'}
+              {form.city.trim() && ` · ${form.city.trim()}`}
+            </p>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-zinc-500">
+                {measures} · {units}
+              </p>
+              <p className="mt-0.5 text-sm text-zinc-500">
+                {[finish, form.city.trim()].filter(Boolean).join(' · ')}
+              </p>
+            </>
+          )}
         </div>
       </motion.div>
 
+      {counterMode ? (
+        <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <a
+            href={`https://wa.me/55${digits(form.phone)}?text=${encodeURIComponent(
+              `Olá, ${form.name.trim().split(' ')[0]}! Registramos seu pedido ${code}:\n\n` +
+                `${product.name}\n${measures} · ${units}\n\n` +
+                'Em breve enviamos o orçamento por aqui.',
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-zinc-950 px-6 py-3.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800"
+          >
+            <MessageCircle size={16} />
+            Mandar resumo ao cliente
+          </a>
+          <a
+            href={quoteLink()}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-medium ring-1 ring-black/10 transition hover:ring-zinc-950"
+          >
+            Montar orçamento com Pix
+            <ArrowRight size={15} />
+          </a>
+        </div>
+      ) : (
       <motion.ol
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -1060,8 +1400,15 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
       >
         {[
           ['Agora', 'Toque em enviar na conversa aberta no WhatsApp.'],
-          ...(references.length > 0
-            ? [['Fotos', 'Anexe as imagens de referência na mesma conversa.']]
+          ...(references.length > 0 || quick
+            ? [
+                [
+                  'Fotos',
+                  quick
+                    ? 'Anexe a foto do local na mesma conversa. É com ela que a equipe te responde.'
+                    : 'Anexe as imagens de referência na mesma conversa.',
+                ],
+              ]
             : []),
           ['Depois', `Nossa equipe responde pelo WhatsApp ${form.phone}, confirma as medidas e envia o orçamento final.`],
         ].map(([when, what], index) => (
@@ -1078,12 +1425,13 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
           </li>
         ))}
       </motion.ol>
+      )}
 
-      {protocol && (
+      {protocol && !counterMode && (
         <p className="mt-8 text-sm text-zinc-500">
           O WhatsApp não abriu?{' '}
           <a
-            href={whatsappLink(buildRequestMessage(protocol))}
+            href={whatsappLink(buildRequestMessage())}
             target="_blank"
             rel="noopener noreferrer"
             className="font-medium text-zinc-950 underline underline-offset-4"
@@ -1102,16 +1450,18 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
           size={16}
           className="transition-transform duration-500 group-hover:-translate-x-1"
         />
-        Voltar ao catálogo
+        {counterMode ? 'Novo atendimento' : 'Voltar ao catálogo'}
       </button>
     </div>
   )
 
   const content = protocol
     ? confirmation
-    : [configStep, contactStep, reviewStep][step]
+    : quick
+      ? quickStep
+      : [configStep, contactStep, reviewStep][step]
 
-  const progress = protocol ? 1 : (step + 1) / steps.length
+  const progress = protocol ? 1 : quick ? 0.5 : (step + 1) / steps.length
 
   return (
     <motion.div
@@ -1129,11 +1479,24 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
         {/* Barra superior */}
         <header className="sticky top-0 z-20 shrink-0 border-b border-black/5 bg-[#f5f5f3]/90 backdrop-blur-xl lg:static">
           <div className="flex h-16 items-center justify-between px-6 lg:px-8">
-            <span className="text-base font-semibold tracking-[-0.03em]">
+            <span className="flex items-center gap-3 text-base font-semibold tracking-[-0.03em]">
               <BrandMark />
+              {counterMode && (
+                <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-medium tracking-normal text-amber-900">
+                  Modo balcão
+                </span>
+              )}
             </span>
 
-            <ol className="hidden items-center gap-8 md:flex">
+            {quick && !protocol && (
+              <p className="hidden text-xs font-medium md:block">
+                Pedido rápido
+              </p>
+            )}
+
+            <ol
+              className={`hidden items-center gap-8 ${quick && !protocol ? '' : 'md:flex'}`}
+            >
               {steps.map((label, index) => {
                 const done = protocol !== null || index < step
                 const active = protocol === null && index === step
@@ -1258,7 +1621,7 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
             <div className="mx-auto w-full max-w-2xl flex-1 px-6 pb-16 pt-10 lg:px-12 lg:pt-16">
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={protocol ? 'done' : step}
+                  key={protocol ? 'done' : quick ? 'quick' : step}
                   initial={{ opacity: 0, y: 24 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -16 }}
@@ -1299,7 +1662,20 @@ export function Configurator({ product, onClose }: ConfiguratorProps) {
                     )}
                   </AnimatePresence>
 
-                  {step < 2 && (
+                  {quick && (
+                    <button
+                      type="button"
+                      onClick={handleSubmit}
+                      className="group inline-flex items-center gap-3 rounded-full bg-zinc-950 py-2 pl-6 pr-2 text-sm font-medium text-white transition-colors duration-300 hover:bg-zinc-800"
+                    >
+                      Enviar pelo WhatsApp
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-zinc-950 transition-transform duration-500 group-hover:translate-x-1">
+                        <ArrowRight size={15} />
+                      </span>
+                    </button>
+                  )}
+
+                  {!quick && step < 2 && (
                     <button
                       type="button"
                       onClick={handleContinue}
@@ -1429,6 +1805,17 @@ function MeasureInput({
           mm
         </span>
       </div>
+      {/* quem digita "180" quase sempre pensou em centímetros */}
+      <span
+        className={`mt-2 block min-h-4 text-xs ${
+          value && Number(value) < 300 ? 'text-amber-700' : 'text-zinc-400'
+        }`}
+      >
+        {value &&
+          (Number(value) < 300
+            ? `Em milímetros: ${(Number(value) / 100).toLocaleString('pt-BR')} m = ${(Number(value) * 10).toLocaleString('pt-BR')} mm`
+            : `= ${(Number(value) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} m`)}
+      </span>
     </label>
   )
 }
@@ -1544,6 +1931,146 @@ function FixedOption({ value }: { value: string }) {
       <span className="font-medium">{value}</span>
       <span className="text-xs text-zinc-400">padrão deste produto</span>
     </p>
+  )
+}
+
+// prévia das fotos: ficam só no navegador; o cliente as anexa no WhatsApp
+function PhotoPicker({
+  references,
+  onAdd,
+  onRemove,
+}: {
+  references: Reference[]
+  onAdd: (event: ChangeEvent<HTMLInputElement>) => void
+  onRemove: (url: string) => void
+}) {
+  return (
+    <div className="mt-3 grid grid-cols-3 gap-3">
+      {references.map((reference) => (
+        <motion.div
+          key={reference.url}
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="group relative aspect-square overflow-hidden rounded-2xl bg-zinc-200"
+        >
+          <img
+            src={reference.url}
+            alt={reference.name}
+            className="h-full w-full object-cover"
+          />
+          <button
+            type="button"
+            onClick={() => onRemove(reference.url)}
+            aria-label={`Remover ${reference.name}`}
+            className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-zinc-950 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 max-lg:opacity-100"
+          >
+            <X size={14} />
+          </button>
+        </motion.div>
+      ))}
+
+      {references.length < MAX_REFERENCES && (
+        <label
+          className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-zinc-300 bg-white/60 p-4 text-center text-zinc-500 transition-colors hover:border-zinc-950 hover:text-zinc-950 ${
+            references.length === 0 ? 'col-span-3 py-10' : 'aspect-square'
+          }`}
+        >
+          <ImagePlus size={22} strokeWidth={1.5} />
+          <span className="text-sm font-medium">Adicionar foto</span>
+          {references.length === 0 && (
+            <span className="text-xs text-zinc-400">
+              Até {MAX_REFERENCES} fotos · você envia no WhatsApp
+            </span>
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={onAdd}
+            className="sr-only"
+          />
+        </label>
+      )}
+    </div>
+  )
+}
+
+// Guia ilustrado: onde passar a trena. Esquadria se mede no vão, em três
+// pontos, e vale a menor medida; o box, de parede a parede.
+function MeasureGuide({
+  accent,
+  onQuick,
+}: {
+  accent: string
+  onQuick?: () => void
+}) {
+  const box = accent === 'bathroom'
+
+  const tips = box
+    ? [
+        'Largura: de parede a parede, no piso e na altura do registro. Use a menor.',
+        'Altura: do piso até onde o box deve terminar (o comum é 1.900 mm).',
+        'Anote em milímetros: 1,20 m = 1.200 mm.',
+      ]
+    : [
+        'Largura: meça o vão em cima, no meio e embaixo. Use a menor.',
+        'Altura: meça na esquerda, no meio e na direita. Use a menor.',
+        'Meça o vão da parede, sem batente ou acabamento. Em milímetros: 1,20 m = 1.200 mm.',
+      ]
+
+  const arrow = '#18181b'
+
+  return (
+    <div className="mb-8 grid gap-6 rounded-[1.5rem] bg-white p-5 ring-1 ring-black/5 sm:grid-cols-[150px_1fr] sm:items-center">
+      <svg
+        viewBox="0 0 150 130"
+        className="mx-auto w-full max-w-[170px]"
+        role="img"
+        aria-label="Onde medir a largura e a altura do vão"
+      >
+        <rect x="30" y="15" width="90" height="95" fill="#eef3f4" stroke="#a1a1aa" strokeWidth="2" />
+        {[30, 62, 95].map((y) => (
+          <g key={y}>
+            <line x1="36" x2="114" y1={y} y2={y} stroke={arrow} strokeWidth="1.5" />
+            <path d={`M36 ${y} l5 -3 v6 z M114 ${y} l-5 -3 v6 z`} fill={arrow} />
+          </g>
+        ))}
+        {[45, 75, 105].map((x) => (
+          <line key={x} x1={x} x2={x} y1="21" y2="104" stroke="#a1a1aa" strokeWidth="1" strokeDasharray="3 3" />
+        ))}
+        <text x="75" y="126" textAnchor="middle" className="fill-zinc-500 text-[10px]">
+          3 medidas · vale a menor
+        </text>
+      </svg>
+
+      <div>
+        <ol className="space-y-2.5 text-sm leading-6 text-zinc-600">
+          {tips.map((tip, index) => (
+            <li key={tip} className="flex gap-3">
+              <span className="text-xs tabular-nums text-zinc-400">
+                {pad(index + 1)}
+              </span>
+              <span>{tip}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 text-xs text-zinc-400">
+          Não precisa ser exato: a equipe confere antes do orçamento final.
+          {onQuick && (
+            <>
+              {' '}
+              <button
+                type="button"
+                onClick={onQuick}
+                className="font-medium text-zinc-950 underline underline-offset-4"
+              >
+                Sem trena? Mande só uma foto.
+              </button>
+            </>
+          )}
+        </p>
+      </div>
+    </div>
   )
 }
 

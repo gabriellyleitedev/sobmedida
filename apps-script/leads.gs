@@ -1,15 +1,17 @@
 // Recebe os registros do site e grava uma linha por evento: solicitações na
-// aba "Orçamentos" e aberturas do link na aba "Visitas" (o site manda o campo
-// "Aba"). Abas e colunas novas são criadas automaticamente.
+// aba "Orçamentos", aberturas do link na aba "Visitas" e orçamentos aprovados
+// pelo cliente na aba "Aprovações" (o site manda o campo "Aba"). Abas e
+// colunas novas são criadas automaticamente.
 //
 // A URL deste script fica pública no site, então tudo o que chega é tratado
-// como vindo de qualquer pessoa: só as duas abas existem, os campos têm
+// como vindo de qualquer pessoa: só essas três abas existem, os campos têm
 // tamanho limitado, nada vira fórmula na planilha e os e-mails têm teto diário.
 //
 // Como publicar: veja a seção "Registro de orçamentos" no README.
 
 const SHEET_NAME = 'Orçamentos'
-const SHEETS = [SHEET_NAME, 'Visitas']
+const APPROVALS = 'Aprovações'
+const SHEETS = [SHEET_NAME, 'Visitas', APPROVALS]
 const MAX_FIELDS = 40
 const MAX_LENGTH = 500
 const MAX_EMAILS_PER_DAY = 40
@@ -81,8 +83,9 @@ function clean(data) {
   return result
 }
 
-// Avisa por e-mail (para a conta dona da planilha): todo orçamento enviado e
-// a primeira visita de cada empresa no dia, para não lotar a caixa de entrada.
+// Avisa por e-mail (para a conta dona da planilha): todo orçamento enviado,
+// toda aprovação e a primeira visita de cada empresa no dia, para não lotar a
+// caixa de entrada.
 function notify(sheetName, data) {
   const now = new Date()
   const dia = Utilities.formatDate(now, 'America/Sao_Paulo', 'yyyy-MM-dd')
@@ -91,7 +94,7 @@ function notify(sheetName, data) {
   const link = SpreadsheetApp.getActiveSpreadsheet().getUrl()
   const props = PropertiesService.getScriptProperties()
 
-  if (sheetName !== SHEET_NAME) {
+  if (sheetName === 'Visitas') {
     const key = `aviso:${empresa}:${dia}`
     if (props.getProperty(key)) return
     props.setProperty(key, '1')
@@ -106,10 +109,30 @@ function notify(sheetName, data) {
   const to = Session.getEffectiveUser().getEmail()
 
   if (sheetName === SHEET_NAME) {
+    // o assunto já diz o que fazer: incompleto pede contato ativo
+    const tipo = String(data.Tipo || '').replace(/^'/, '')
+    const assunto =
+      {
+        Incompleto: `Pedido incompleto (chame no WhatsApp): ${data.Nome || ''}`,
+        Rápido: `Pedido rápido, com foto: ${data.Nome || ''}`,
+        Balcão: `Pedido de balcão (${data.Atendente || ''}): ${data.Nome || ''}`,
+      }[tipo] || `Orçamento enviado: ${empresa}`
     MailApp.sendEmail(
       to,
-      `Orçamento enviado: ${empresa} (${hora})`,
-      `Alguém fez um pedido pelo link de ${empresa}.\n\n` +
+      `${assunto} (${hora})`,
+      `${tipo === 'Incompleto' ? 'Alguém começou um pedido e parou antes de enviar' : 'Alguém fez um pedido'} pelo link de ${empresa}.\n\n` +
+        Object.keys(data).map((key) => `${key}: ${data[key]}`).join('\n') +
+        `\n\nPlanilha: ${link}`,
+    )
+    return
+  }
+
+  if (sheetName === APPROVALS) {
+    MailApp.sendEmail(
+      to,
+      `Orçamento aprovado: ${empresa} ${data['Código'] || ''} (${hora})`,
+      `O cliente aprovou o orçamento e foi para o pagamento do sinal.\n` +
+        `Confira o comprovante no WhatsApp antes de começar a produção.\n\n` +
         Object.keys(data).map((key) => `${key}: ${data[key]}`).join('\n') +
         `\n\nPlanilha: ${link}`,
     )

@@ -5,6 +5,7 @@
 // intenção de enviar, não a confirmação de que a mensagem saiu do WhatsApp.
 
 import { brandName, client, leadsWebhook } from '../clients'
+import { counterMode, leadOrigin } from './session'
 
 export type LeadRow = Record<string, string | number>
 
@@ -30,7 +31,8 @@ export function recordLead(row: LeadRow) {
 // navegador), para saber quais empresas abriram a demonstração. Testes em
 // localhost não entram.
 export function recordVisit() {
-  if (location.hostname === 'localhost') return
+  // a equipe usando o link no balcão não conta como visita de cliente
+  if (location.hostname === 'localhost' || counterMode) return
 
   const key = `visita:${client.slug}`
   try {
@@ -43,6 +45,6 @@ export function recordVisit() {
   send({
     Aba: 'Visitas',
     Dispositivo: matchMedia('(max-width: 768px)').matches ? 'Celular' : 'Computador',
-    Origem: document.referrer || 'Link direto',
+    Origem: leadOrigin,
   })
 }

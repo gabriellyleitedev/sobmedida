@@ -37,6 +37,11 @@ export type ClientConfig = {
   hero?: Hero
   // Empresa em prospecção: o rodapé diz para quem a demonstração foi feita
   prospect?: boolean
+  // Quem recebe o sinal do orçamento por link. Sem isso, o cliente aprova
+  // pelo WhatsApp. A chave vem sempre daqui, nunca do link.
+  pix?: { key: string; name: string; city: string }
+  // Sinal padrão do orçamento, em % do total (sem ele, 30)
+  depositPercent?: number
   finishes: Finish[]
   products: Product[]
 }

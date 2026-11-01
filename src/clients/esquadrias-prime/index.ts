@@ -19,6 +19,14 @@ const glassPreferences = [
 export const esquadriasPrime: ClientConfig = {
   slug: 'esquadrias-prime',
   brand: { name: 'Esquadrias', highlight: 'Prime' },
+  // Valor de demonstração: chave fictícia, não recebe pagamento de verdade.
+  // Num cliente real, use a chave Pix, o nome e a cidade da conta dele.
+  pix: {
+    key: 'pix@esquadriasprime.com.br',
+    name: 'Esquadrias Prime',
+    city: 'Sao Paulo',
+  },
+  depositPercent: 30,
   finishes: [
     { name: 'Preto', swatch: '#1c1c1e' },
     { name: 'Branco', swatch: '#f4f4f2' },
