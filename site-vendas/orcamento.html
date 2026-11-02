@@ -470,7 +470,7 @@ p { margin: 0; }
   }
 
   /* Foto do produto quando existe; senão, um desenho com as medidas na cor da marca */
-  var IMG = { 'envidraçamento': 'balcony-glass', 'portão': 'gate', 'persiana': 'window-blinds', 'porta de madeira': 'door-wood', 'janela de correr': 'window-sliding', 'porta de correr': 'door-sliding', 'janela maxim-ar': 'window-awning', 'box para banheiro': 'bathroom-box', 'box': 'bathroom-box', 'porta de giro': 'door-swing' };
+  var IMG = { 'envidraçamento': 'balcony-glass', 'portão': 'gate', 'persiana': 'persiana', 'porta de madeira': 'porta-madeira', 'janela de correr': 'window-sliding', 'porta de correr': 'door-sliding', 'janela maxim-ar': 'window-awning', 'box para banheiro': 'bathroom-box', 'box': 'bathroom-box', 'porta de giro': 'door-swing', 'armário de cozinha': 'cozinha', 'guarda-roupa': 'guarda-roupa', 'painel de tv': 'painel-tv', 'gabinete de banheiro': 'gabinete', 'home office': 'home-office', 'closet': 'closet', 'cortina de tecido': 'cortina', 'persiana rolô': 'persiana-rolo', 'persiana horizontal': 'persiana-horizontal', 'double vision': 'double-vision', 'persiana romana': 'persiana-romana', 'cortina vertical': 'cortina-vertical' };
   function thumb() {
     var key = D.produto.toLowerCase(), f = IMG[key];
     if (!f) for (var kk in IMG) if (key.indexOf(kk) === 0) { f = IMG[kk]; break; }

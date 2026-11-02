@@ -1192,11 +1192,11 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
   cards.forEach(function (c) { c.ct = c.querySelector('.ct'); c.ico = c.querySelector('.shot'); });
   var tema = (location.search.match(/[?&]fim=(branco|escuro|cinza)/) || [])[1];
   if (tema) sheet.setAttribute('data-tema', tema);
-  // Telas estreitas (celular) baixam a série de 960 px (img/walk-m, 960x538); as demais, a de 1920 px (img/walk, 1920x1074).
-  // VW/VH seguem a série escolhida; as cotas são frações do quadro, então valem para as duas.
+  // Telas estreitas (celular) baixam a série em pé (img/walk-m, 806x1074, o miolo da série de 1920 px sem perder nitidez); as demais, a de 1920 px (img/walk, 1920x1074).
+  // VW/VH seguem a série escolhida; as cotas são frações do quadro de 1920 px e, no celular, são convertidas para o recorte.
   var MOBILE = window.matchMedia ? window.matchMedia('(max-width: 768px)').matches : window.innerWidth <= 768;
   var walk = $('walk'), ctx = walk.getContext('2d'), FRAMES = 192;
-  var VW = MOBILE ? 960 : 1920, VH = MOBILE ? 538 : 1074, DIR = MOBILE ? 'img/walk-m/' : 'img/walk/';
+  var VW = MOBILE ? 806 : 1920, VH = 1074, DIR = MOBILE ? 'img/walk-m/' : 'img/walk/';
   var frames = [], cur = 0, drawn = -1, cw = 0, ch = 0;
   function src(i) { return DIR + ('00' + i).slice(-3) + '.webp'; }
   // Primeiro, último e o meio; depois o resto, para a rolagem nunca ficar sem quadro
@@ -1232,6 +1232,8 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
     { box: [.424, .163, .576, .742], name: 'Porta pivotante', w: '1.200', h: '2.400' },
     { box: [.153, .315, .41, .647], name: 'Envidraçamento', w: '5.200', h: '2.450' }
   ];
+  // O recorte do celular começa em x = 557 px do quadro de 1920: converte as frações horizontais
+  if (MOBILE) marks.forEach(function (m) { m.box = [(m.box[0] * 1920 - 557) / 806, m.box[1], (m.box[2] * 1920 - 557) / 806, m.box[3]]; });
   function toScreen(ix, iy) {
     var W = stage.clientWidth, H = stage.clientHeight, k = Math.max(W / VW, H / VH);
     return [(W - VW * k) / 2 + ix * VW * k, (H - VH * k) / 2 + iy * VH * k];
