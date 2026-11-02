@@ -1241,6 +1241,8 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
   }
   function cotaSvg(s) {
     var a = toScreen(s.box[0], s.box[1]), b = toScreen(s.box[2], s.box[3]);
+    // Se a peça passar da borda da tela (celular corta as laterais do vídeo), a cota fica dentro da tela, com folga para a altura à direita
+    var Wst = stage.clientWidth; a[0] = Math.max(a[0], 16); b[0] = Math.min(b[0], Wst - 64);
     // No celular a cota da largura vai para cima da peça (com o nome acima dela), para não passar por cima do texto do topo
     var top = stage.clientWidth <= 640;
     var yb = top ? a[1] - 14 : b[1] + 16, xr = b[0] + 16;
