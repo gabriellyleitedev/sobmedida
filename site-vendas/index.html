@@ -176,8 +176,8 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
   .m-menu .m-i + .m-i:not(.btn) { box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
   .m-menu .m-sm { font-size: var(--fs-base); min-height: 46px; color: rgba(241,242,240,.78); }
   .m-menu .m-sm svg { width: 17px; height: 17px; fill: #25D366; flex: none; }
-  .m-menu .btn { width: 100%; justify-content: center; margin-top: 8px; min-height: 52px; font-size: var(--fs-base); border-radius: 999px; background: var(--lime); color: var(--black); }
-  .m-menu .btn:hover { background: #2BD11C; }
+  .m-menu .btn { width: 100%; justify-content: space-between; margin-top: 8px; min-height: 52px; padding: 0 6px 0 22px; font-size: var(--fs-base); font-weight: 500; border-radius: 999px; background: var(--on-dark); color: var(--ink); }
+  .m-menu .btn:hover { background: #fff; }
   .menu-on .m-veil { opacity: 1; visibility: visible; transition: opacity .3s ease, visibility 0s; }
   .menu-on .m-menu { opacity: 1; visibility: visible; transform: none; transition: opacity .3s ease, transform .3s cubic-bezier(.2,.8,.2,1), visibility 0s; }
   .menu-on .m-menu .m-i { opacity: 1; transform: none; transition: opacity .35s ease calc(.12s + var(--i) * 60ms), transform .45s cubic-bezier(.2,.8,.2,1) calc(.12s + var(--i) * 60ms), background-color .3s ease; }
@@ -194,10 +194,9 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
 .walk { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(12,13,12,.92) 0%, rgba(12,13,12,.7) 45%, rgba(12,13,12,.15) 100%); opacity: 0; }
 .cotas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.cotas path { fill: none; stroke: var(--lime); stroke-width: 1.2; }
-.cotas rect { fill: none; stroke: rgba(241,242,240,.85); stroke-width: 1; }
-.cotas text { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: .06em; fill: var(--lime); paint-order: stroke; stroke: rgba(12,13,12,.55); stroke-width: 3px; stroke-linejoin: round; }
-.cotas text.nm { fill: var(--on-dark); text-transform: uppercase; }
+.cotas path { fill: none; stroke: var(--lime); stroke-width: 1.5; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.cotas .tag rect { fill: rgba(255,255,255,.94); stroke: none; filter: drop-shadow(0 2px 6px rgba(0,0,0,.22)); }
+.cotas .tag text { font-family: var(--sans); font-size: 13px; font-weight: 600; letter-spacing: -.01em; fill: #141614; font-variant-numeric: tabular-nums; }
 .intro { position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: clamp(28px, 7vh, 72px); padding-top: 260px; pointer-events: none;
   /* Leitura: sombra concentrada no canto de baixo à esquerda, atrás do texto, e uma faixa suave no pé; o resto da imagem continua claro */
   background: radial-gradient(ellipse 68% 100% at 12% 100%, rgba(12,13,12,.74) 0%, rgba(12,13,12,.5) 50%, rgba(12,13,12,0) 80%), linear-gradient(0deg, rgba(12,13,12,.55), rgba(12,13,12,0) 55%); }
@@ -749,7 +748,7 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
   <a class="m-i" href="#quem" style="--i:2">Para quem</a>
   <a class="m-i m-sm" href="demo.html" style="--i:3">Ver demonstração</a>
   <a class="m-i m-sm" href="https://wa.me/5511978845738?text=Ol%C3%A1!%20Vi%20o%20SobMedida%20e%20quero%20saber%20mais." target="_blank" rel="noopener noreferrer" style="--i:4"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 0 0-5.6 9.8L1.5 14.5l3.3-.9A6.5 6.5 0 1 0 8 1.5z"/></svg>WhatsApp</a>
-  <a class="m-i btn" href="#topo" id="mCta" style="--i:5">Testar agora →</a>
+  <a class="m-i btn" href="#topo" id="mCta" style="--i:5">Testar agora<span class="ic" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></a>
 </nav>
 
 <main id="topo">
@@ -1239,22 +1238,22 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
     var W = stage.clientWidth, H = stage.clientHeight, k = Math.max(W / VW, H / VH);
     return [(W - VW * k) / 2 + ix * VW * k, (H - VH * k) / 2 + iy * VH * k];
   }
+  // Cotas do topo: só as linhas na cor da marca e duas etiquetas brancas (largura embaixo, altura à esquerda), em metros
+  function metros(v) { return (parseInt(String(v).replace(/\D/g, ''), 10) / 1000).toFixed(2).replace('.', ',') + ' m'; }
+  function tag(x, y, txt) {
+    var w = txt.length * 7.6 + 18;
+    return '<g class="tag"><rect x="' + (x - w / 2) + '" y="' + (y - 12) + '" width="' + w + '" height="24" rx="12"/><text x="' + x + '" y="' + (y + 4.5) + '" text-anchor="middle">' + txt + '</text></g>';
+  }
   function cotaSvg(s) {
     var a = toScreen(s.box[0], s.box[1]), b = toScreen(s.box[2], s.box[3]);
-    // Se a peça passar da borda da tela (celular corta as laterais do vídeo), a cota fica dentro da tela, com folga para a altura à direita
-    var Wst = stage.clientWidth; a[0] = Math.max(a[0], 16); b[0] = Math.min(b[0], Wst - 64);
-    // No celular a cota da largura vai para cima da peça (com o nome acima dela), para não passar por cima do texto do topo
-    var top = stage.clientWidth <= 640;
-    var yb = top ? a[1] - 14 : b[1] + 16, xr = b[0] + 16;
-    var wy = top ? yb - 8 : yb + 17, ny = top ? yb - 26 : a[1] - 10;
-    return '<rect x="' + a[0] + '" y="' + a[1] + '" width="' + (b[0] - a[0]) + '" height="' + (b[1] - a[1]) + '"/>' +
-      '<path d="M' + a[0] + ' ' + yb + ' H' + b[0] + ' M' + a[0] + ' ' + (yb - 5) + ' V' + (yb + 5) + ' M' + b[0] + ' ' + (yb - 5) + ' V' + (yb + 5) +
-      ' M' + xr + ' ' + a[1] + ' V' + b[1] + ' M' + (xr - 5) + ' ' + a[1] + ' H' + (xr + 5) + ' M' + (xr - 5) + ' ' + b[1] + ' H' + (xr + 5) + '"/>' +
-      '<text x="' + ((a[0] + b[0]) / 2) + '" y="' + wy + '" text-anchor="middle">' + s.w + '</text>' +
-      '<text x="' + (xr + 10) + '" y="' + ((a[1] + b[1]) / 2 + 4) + '">' + s.h + '</text>' +
-      '<text class="nm" x="' + a[0] + '" y="' + ny + '">' + s.name + '</text>';
-  }
-  function drawHero() {
+    // Se a peça passar da borda (o celular corta as laterais do vídeo), a cota fica dentro da tela
+    var W = stage.clientWidth; a[0] = Math.max(a[0], 56); b[0] = Math.min(b[0], W - 16);
+    // A largura fica acima da peça (nunca cruza o título) e a altura à esquerda (longe da placa e da planta)
+    var yb = a[1] - 18, xl = a[0] - 18;
+    return '<path d="M' + a[0] + ' ' + yb + ' H' + b[0] + ' M' + a[0] + ' ' + (yb - 6) + ' V' + (yb + 6) + ' M' + b[0] + ' ' + (yb - 6) + ' V' + (yb + 6) +
+      ' M' + xl + ' ' + a[1] + ' V' + b[1] + ' M' + (xl - 6) + ' ' + a[1] + ' H' + (xl + 6) + ' M' + (xl - 6) + ' ' + b[1] + ' H' + (xl + 6) + '"/>' +
+      tag((a[0] + b[0]) / 2, yb, metros(s.w)) + tag(xl, (a[1] + b[1]) / 2, metros(s.h));
+  }  function drawHero() {
     var r = hero.getBoundingClientRect();
     if (r.bottom < 0) return;
     var p = reduce ? 1 : clamp(-r.top / Math.max(1, hero.offsetHeight - stage.clientHeight));
