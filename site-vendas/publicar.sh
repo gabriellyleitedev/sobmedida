@@ -12,7 +12,7 @@ DST="$HOME/Documents/vao-site-dist"
 
 PAGES="index.html demo.html orcamento.html"
 # Pastas de quadros que entram sempre que existirem (o JS monta os nomes dos arquivos)
-FRAME_DIRS="img/walk img/walk-m"
+FRAME_DIRS="img/walk img/walk-cel"
 # Nunca publicar (vence qualquer referência)
 EXCLUDE_RE='(^|/)(walk-antigo|walk-hd)(/|$)|\.backup-|(^|/)_logos\.html$|(^|/)\.vite(/|$)'
 

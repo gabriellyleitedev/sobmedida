@@ -1192,11 +1192,11 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
   cards.forEach(function (c) { c.ct = c.querySelector('.ct'); c.ico = c.querySelector('.shot'); });
   var tema = (location.search.match(/[?&]fim=(branco|escuro|cinza)/) || [])[1];
   if (tema) sheet.setAttribute('data-tema', tema);
-  // Telas estreitas (celular) baixam a série em pé (img/walk-m, 806x1074, o miolo da série de 1920 px sem perder nitidez); as demais, a de 1920 px (img/walk, 1920x1074).
+  // Telas estreitas (celular) baixam a série em pé (img/walk-cel, 806x1074, o miolo da série de 1920 px sem perder nitidez); as demais, a de 1920 px (img/walk, 1920x1074).
   // VW/VH seguem a série escolhida; as cotas são frações do quadro de 1920 px e, no celular, são convertidas para o recorte.
   var MOBILE = window.matchMedia ? window.matchMedia('(max-width: 768px)').matches : window.innerWidth <= 768;
   var walk = $('walk'), ctx = walk.getContext('2d'), FRAMES = 192;
-  var VW = MOBILE ? 806 : 1920, VH = 1074, DIR = MOBILE ? 'img/walk-m/' : 'img/walk/';
+  var VW = MOBILE ? 806 : 1920, VH = 1074, DIR = MOBILE ? 'img/walk-cel/' : 'img/walk/';
   var frames = [], cur = 0, drawn = -1, cw = 0, ch = 0;
   function src(i) { return DIR + ('00' + i).slice(-3) + '.webp'; }
   // Primeiro, último e o meio; depois o resto, para a rolagem nunca ficar sem quadro
@@ -1222,10 +1222,11 @@ section.block { padding-block: clamp(80px, 10vw, 128px); }
     if (cw !== W * dpr || ch !== H * dpr) { walk.width = cw = W * dpr; walk.height = ch = H * dpr; drawn = -1; }
     var f = nearest(i);
     if (f < 0 || f === drawn) return;
-    var k = Math.max(cw / VW, ch / VH);
+    // Usa o tamanho real do quadro recebido: a imagem nunca estica, mesmo se vier um quadro de outro tamanho (cache antigo)
+    var fw = frames[f].naturalWidth, fh = frames[f].naturalHeight, k = Math.max(cw / fw, ch / fh);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(frames[f], (cw - VW * k) / 2, (ch - VH * k) / 2, VW * k, VH * k);
+    ctx.drawImage(frames[f], (cw - fw * k) / 2, (ch - fh * k) / 2, fw * k, fh * k);
     drawn = f;
   }
   var marks = [
