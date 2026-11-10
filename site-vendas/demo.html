@@ -974,10 +974,10 @@ textarea.line-in { display: block; max-width: 560px; font-size: var(--fs-base); 
       t.innerHTML = '<b>Pedido rápido.</b> Para quem não sabe a medida: foto e WhatsApp, e a sua equipe liga.';
       go.hidden = true;
     } else if (st.view === 'cfg') {
-      t.innerHTML = '<b>Pedido de teste.</b> No fim, você vê como ele chega para a <span data-co>' + esc(companyName()) + '</span>.';
+      t.innerHTML = '<b>Já deixamos um exemplo preenchido.</b> Toque em Continuar até o fim e veja o pedido chegar pronto na <span data-co>' + esc(companyName()) + '</span>.';
       go.hidden = true;
     } else {
-      t.innerHTML = '<b>Este é o link do seu cliente.</b> Faça um pedido de teste e veja como ele chega para você.';
+      t.innerHTML = '<b>Assim seu cliente pede orçamento.</b> Faça um pedido de teste e veja ele chegar no seu WhatsApp.';
       go.hidden = false;
     }
   }
@@ -1063,7 +1063,7 @@ textarea.line-in { display: block; max-width: 560px; font-size: var(--fs-base); 
         '<p class="sub">' + esc(r.sub) + '</p>' +
         '<div class="ctas"><a class="s-btn" href="#produtos" data-nav="produtos">Ver produtos</a><button type="button" class="s-btn ghost" data-prod="0">Solicitar orçamento</button></div>' +
       '</div><div class="fig">' + (r.hero ? '<div class="ph"><img src="' + r.hero.img + '" alt="' + esc(r.hero.alt) + '"></div>' : '<div class="ph ill">' + illo(heroP, true) + '</div>') + heroCotas() + '</div></div></section>' +
-      '<section class="s-sec" id="produtos"><div class="wrap"><p class="mono">Produtos</p><h2>Escolha o seu projeto.</h2><div class="catalog" id="catalog">' +
+      '<section class="s-sec" id="produtos"><div class="wrap"><p class="mono">Produtos</p><h2>O que você quer orçar?</h2><div class="catalog" id="catalog">' +
         r.products.map(function (x, i) { return '<button type="button" class="card" data-prod="' + i + '">' + pic(x, true) + '<h4>' + esc(x.name) + '</h4><p class="d">' + esc(x.desc) + '</p><p class="go">Pedir orçamento →</p></button>'; }).join('') +
       '</div><div class="quick-cta"><p><b>Não sabe a medida?</b> Mande uma foto e seu WhatsApp, em 30 segundos.</p><button type="button" class="s-btn ghost" data-go="quick">Pedido rápido →</button></div></div></section>' +
       '<footer class="s-foot"><div class="wrap f-top">' +
@@ -1351,9 +1351,16 @@ textarea.line-in { display: block; max-width: 560px; font-size: var(--fs-base); 
     st.prod = i;
     P().opts.forEach(function (g) { if (g.t === 'fixed') return; if (st.o[g.k] == null) st.o[g.k] = g.def != null ? g.def : -1; });
     ['work', 'inst', 'time'].forEach(function (k) { if (st.o[k] == null) st.o[k] = -1; });
-    st.kind = ''; st.view = 'cfg'; st.step = 0; render(); toTop();
+    st.kind = ''; st.view = 'cfg'; st.step = 0; autoFill(); render(); toTop();
   }
-  function fillExample() {
+  /* A demo já abre cada passo com o exemplo preenchido: quem testa só toca em Continuar e vê o pedido chegar.
+     No modo balcão fica em branco, porque ali o teste é a equipe preencher. */
+  function autoFill() {
+    if (st.balcao) return;
+    if (st.step === 0 && !st.exd[0] && !(st.d && st.d.some(function (v) { return v; }))) fillExample(true);
+    else if (st.step === 1 && !st.exd[1] && !st.nameC && !st.phone) fillExample(true);
+  }
+  function fillExample(quiet) {
     var p = P(), ex = p.ex, rx = R().ex;
     if (st.step === 0) {
       st.d = ex.d.slice(); st.qty = ex.q;
@@ -1365,6 +1372,7 @@ textarea.line-in { display: block; max-width: 560px; font-size: var(--fs-base); 
       st.cepSt = ''; lastCep = digits(c.cep); st.exd[1] = true;
       if (st.balcao && !st.att) st.att = 'Carla';
     }
+    if (quiet) return;
     var y = window.scrollY; render(); window.scrollTo(0, y);
   }
   function setRamo(id) {
@@ -1402,7 +1410,7 @@ textarea.line-in { display: block; max-width: 560px; font-size: var(--fs-base); 
     if (t.hasAttribute('data-rmt')) { if (st.trena) URL.revokeObjectURL(st.trena.url); st.trena = null; $('trena').outerHTML = trenaHtml(); return; }
     if (t.hasAttribute('data-q')) { st.qty = Math.min(99, Math.max(1, st.qty + Number(t.getAttribute('data-q')))); refreshFigures(); return; }
     var go = t.getAttribute('data-go');
-    if (go === 'next') { if (!validStep()) return; st.step++; render(); toTop(); }
+    if (go === 'next') { if (!validStep()) return; st.step++; autoFill(); render(); toTop(); }
     else if (go === 'back') { if (st.step === 0) { goTo('produtos'); } else { st.step--; render(); toTop(); } }
     else if (go === 'ex') fillExample();
     else if (go === 'guide') {
