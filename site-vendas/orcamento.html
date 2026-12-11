@@ -10,7 +10,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* Duas camadas, como a demo: a barra e as notas do SobMedida (pretas, neutras) e, dentro, o link do orçamento com a marca da empresa. */
 :root {
   --black: #0C0D0C;
   --ink: #141614;
@@ -34,7 +33,7 @@
   --on-brand: #FFFFFF;
   --brand-wash: rgba(29,78,216,.08);
   --ease: cubic-bezier(.2,.8,.2,1);
-  /* Escala tipográfica (igual nas três páginas) */
+  
   --fs-xs: 12px;
   --fs-sm: 14px;
   --fs-base: 16px;
@@ -42,7 +41,7 @@
   --fs-h3: 22px;
   --fs-h2: clamp(30px, 4.2vw, 48px);
   --fs-value: clamp(36px, 5vw, 46px);
-  /* Só nos mockups de WhatsApp */
+  
   --fs-wa: 14px;
   --fs-wa-sm: 11.5px;
   color-scheme: light;
@@ -57,23 +56,21 @@ a { color: inherit; }
 button { font: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 3px; }
-.dark :focus-visible, .bar :focus-visible, .note :focus-visible { outline-color: var(--on-dark); }
+.dark :focus-visible, .bar :focus-visible { outline-color: var(--on-dark); }
 h1, h2, h3, h4, h5 { margin: 0; font-weight: 500; text-wrap: balance; }
 b, strong { font-weight: 600; }
 p { margin: 0; }
 .wrap { max-width: 1160px; margin: 0 auto; padding-left: var(--gl); padding-right: var(--gr); }
 .mono { font-family: var(--mono); font-size: var(--fs-xs); font-weight: 500; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; }
-.muted { color: var(--on-light-muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .num { font-variant-numeric: tabular-nums; }
-
-/* Barra do SobMedida (igual à da demo) */
 .bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50; background: var(--black); color: var(--on-dark); }
 .bar-in { min-height: 60px; display: flex; align-items: center; gap: 12px 22px; padding-block: 10px; }
 .logo { display: flex; align-items: center; gap: 8px; font: 600 var(--fs-lg)/1 var(--sans); letter-spacing: -.03em; text-decoration: none; flex: none; }
 .logo .mk { width: 1.15em; height: 1.15em; flex: none; margin-right: .12em; }
 .logo .mk path { fill: none; stroke-width: 2.4; stroke-linecap: round; }
-.logo .mk .c { stroke: currentColor; } .logo .mk .g { stroke: var(--lime); }
+.logo .mk .c { stroke: currentColor; }
+.logo .mk .g { stroke: var(--lime); }
 .logo .s { font-weight: 400; opacity: .62; }
 .logo .m { position: relative; font-weight: 600; margin-left: calc(.28em - 8px); }
 .logo .m::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.36em; height: .26em; border-left: 1.5px solid var(--lime); border-right: 1.5px solid var(--lime); background: linear-gradient(var(--lime), var(--lime)) center / 100% 1.5px no-repeat; }
@@ -92,10 +89,15 @@ p { margin: 0; }
 .btn-line:hover { border-color: var(--on-dark); }
 .bar .btn { min-height: 38px; padding: 0 16px; font-size: var(--fs-sm); flex: none; }
 .bar .short { display: none; }
-@media (max-width: 760px) { .bar-mid { display: none; } .bar .btn { margin-left: auto; } }
-@media (max-width: 420px) { .bar .long { display: none; } .bar .short { display: inline; } .logo .chip { display: inline; } }
-
-/* Abertura (camada do SobMedida) */
+@media (max-width: 760px) {
+.bar-mid { display: none; }
+.bar .btn { margin-left: auto; }
+}
+@media (max-width: 420px) {
+.bar .long { display: none; }
+.bar .short { display: inline; }
+.logo .chip { display: inline; }
+}
 .intro { background: var(--black); color: var(--on-dark); }
 .intro .wrap { padding-block: clamp(28px, 5vw, 64px) clamp(30px, 5vw, 60px); }
 .intro .mono { color: var(--on-dark-muted); display: inline-flex; align-items: center; gap: 10px; }
@@ -103,12 +105,6 @@ p { margin: 0; }
 .intro h1 { margin-top: 14px; font-size: var(--fs-h2); line-height: 1.06; letter-spacing: -.03em; max-width: 820px; }
 .intro h1 em { font-style: normal; text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 3px; text-underline-offset: 6px; text-decoration-skip-ink: none; }
 .intro .sub { margin-top: 14px; max-width: 560px; font-size: var(--fs-lg); line-height: 1.5; color: var(--on-dark-muted); }
-.intro .you { margin-top: 20px; display: inline-flex; gap: 10px; align-items: flex-start; max-width: 620px; padding: 10px 14px; border-radius: 12px; background: rgba(241,242,240,.06); border: 1px solid rgba(241,242,240,.12); font-size: var(--fs-sm); line-height: 1.5; color: var(--on-dark); }
-.intro .you b { font-weight: 500; color: var(--on-dark); }
-.intro .you svg { width: 18px; height: 18px; flex: none; margin-top: 1px; stroke: var(--on-dark); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.intro .you span { color: var(--on-dark-muted); }
-
-/* O link do orçamento, com a marca da empresa */
 .client { background: var(--mist); border-bottom: 1px solid var(--rule); }
 .c-head { background: var(--white); border-bottom: 1px solid var(--rule); }
 .c-head .wrap { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 64px; }
@@ -117,27 +113,11 @@ p { margin: 0; }
 .c-name { font: 600 var(--fs-lg)/1.15 var(--sans); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .c-safe { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--on-light-muted); white-space: nowrap; }
 .c-safe svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.6; }
-
 .col { min-width: 0; }
-.stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: clamp(28px, 4vw, 56px); align-items: start; padding-block: clamp(20px, 4vw, 56px) clamp(40px, 6vw, 80px); }
-@media (max-width: 900px) { .stage { grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 640px; } .guide { order: -1; } }
-
-/* Nota do SobMedida ao lado do orçamento (no celular, acima) */
-.guide { position: sticky; top: 80px; }
-@media (max-width: 900px) { .guide { position: static; } }
-.note { background: var(--black); color: var(--on-dark); border-radius: 14px; padding: 16px 18px; }
-.note .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.dots { display: flex; gap: 6px; }
-.dots i { width: 22px; height: 4px; border-radius: 4px; background: rgba(241,242,240,.18); transition: background-color .4s; }
-.dots i.on { background: var(--on-dark); }
-.note h2 { margin-top: 12px; font-size: var(--fs-h3); line-height: 1.2; letter-spacing: -.015em; }
-.note p { margin-top: 6px; font-size: var(--fs-sm); line-height: 1.5; color: var(--on-dark-muted); }
-.note p b { color: var(--on-dark); font-weight: 500; }
-.note .again { margin-top: 10px; background: none; border: 0; padding: 6px 0; color: var(--on-dark); font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.note-body { animation: fadeUp .45s var(--ease); }
-@media (max-width: 900px) { .note { padding: 14px 16px; } .note h2 { font-size: var(--fs-lg); margin-top: 10px; } }
-
-/* Cartão do orçamento */
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 640px; margin-inline: auto; gap: clamp(28px, 4vw, 56px); align-items: start; padding-block: clamp(20px, 4vw, 56px) clamp(40px, 6vw, 80px); }
+@media (max-width: 900px) {
+.stage { grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 640px; }
+}
 .q { background: var(--white); border-radius: 16px; box-shadow: 0 1px 0 var(--rule), 0 24px 48px -32px rgba(20,22,20,.28); overflow: hidden; scroll-margin-top: 76px; }
 .view { animation: fadeUp .5s var(--ease); }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -188,8 +168,6 @@ p { margin: 0; }
 .btn-ghost[aria-expanded="true"] { border-color: var(--brand-ink); box-shadow: inset 0 0 0 1px var(--brand-ink); }
 .btn-ghost svg { stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .btn-ghost .wa { fill: currentColor; stroke: none; }
-
-/* Painéis de dúvida e ajuste */
 .panel { margin-top: 12px; padding: 14px; border-radius: 12px; background: var(--mist); animation: fadeUp .4s var(--ease); }
 .panel h4 { font-size: var(--fs-base); line-height: 1.35; letter-spacing: -.01em; }
 .panel p { margin-top: 4px; font-size: var(--fs-sm); color: var(--on-light-muted); line-height: 1.5; }
@@ -206,8 +184,6 @@ p { margin: 0; }
 .waprev time { display: block; text-align: right; font-size: var(--fs-wa-sm); color: #5E645B; }
 .demo-tag { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; line-height: 1.45; font-size: var(--fs-sm); color: var(--on-light-muted); }
 .demo-tag .chip { margin-top: 1px; flex: none; color: var(--on-light-muted); border-color: var(--rule); }
-
-/* Etapa do Pix */
 .back { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; color: var(--on-light-muted); font-size: var(--fs-sm); cursor: pointer; padding: 8px 0; min-height: 40px; }
 .back:hover { color: var(--on-light); }
 .pix { padding: 8px clamp(18px, 4vw, 32px) 26px; text-align: center; }
@@ -226,10 +202,7 @@ p { margin: 0; }
 .sim .btn { width: 100%; min-height: 52px; border-radius: 14px; background: var(--black); color: var(--on-dark); font-size: var(--fs-base); }
 .sim .btn:hover { background: var(--graphite); }
 .sim .btn .chip { border-color: rgba(241,242,240,.25); }
-.spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(241,242,240,.3); border-top-color: var(--on-dark); animation: rot .8s linear infinite; }
 @keyframes rot { to { transform: rotate(360deg); } }
-
-/* Aprovado */
 .ok { padding: 30px clamp(18px, 4vw, 32px) 26px; text-align: center; }
 .ok .check { width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; background: var(--brand); display: grid; place-items: center; animation: pop .55s cubic-bezier(.2,1.4,.4,1) both; box-shadow: 0 0 0 10px var(--brand-wash); }
 .ok .check svg { width: 34px; height: 34px; stroke: var(--on-brand); fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .5s .3s ease forwards; }
@@ -249,12 +222,6 @@ p { margin: 0; }
 .doc { display: flex; align-items: center; gap: 8px; margin: -2px -4px 6px; padding: 8px 10px; border-radius: 7px; background: rgba(0,0,0,.04); font-size: var(--fs-wa-sm); font-weight: 600; }
 .doc::before { content: "PDF"; padding: 3px 4px; border-radius: 3px; background: #E5484D; color: #fff; font-size: 9px; letter-spacing: .04em; }
 .o-note { margin-top: 10px; font-size: var(--fs-sm); color: var(--on-dark-muted); }
-.ml-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 11px; border-radius: 10px; background: #fff; font-size: var(--fs-wa); line-height: 1.4; }
-.ml-row small { display: block; color: #6A7067; font-size: var(--fs-wa-sm); }
-.ml-go { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: #25D366; color: #0C0D0C; font-size: var(--fs-wa-sm); font-weight: 600; white-space: nowrap; }
-.ml-go svg { width: 13px; height: 13px; fill: currentColor; }
-
-/* Aviso que o dono recebe (camada do SobMedida) */
 .owner { margin-top: 14px; background: var(--black); color: var(--on-dark); border-radius: 16px; padding: 16px; animation: fadeUp .6s .35s var(--ease) both; }
 .owner .mono { color: var(--on-dark-muted); }
 .owner h3 { margin-top: 6px; font-size: var(--fs-lg); line-height: 1.3; letter-spacing: -.01em; }
@@ -262,69 +229,38 @@ p { margin: 0; }
 .wa-top { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: #fff; border-bottom: 1px solid #E6E2DA; }
 .wa-top .av { width: 30px; height: 30px; border-radius: 50%; background: var(--brand); color: var(--on-brand); font: 600 var(--fs-wa-sm)/1 var(--sans); display: grid; place-items: center; flex: none; }
 .wa-top .av.sm { background: var(--black); color: #fff; }
-.wa-top b { display: block; font-size: var(--fs-wa); font-weight: 600; line-height: 1.25; } .wa-top small { display: block; font-size: var(--fs-wa-sm); color: #6A7067; line-height: 1.25; }
+.wa-top b { display: block; font-size: var(--fs-wa); font-weight: 600; line-height: 1.25; }
+.wa-top small { display: block; font-size: var(--fs-wa-sm); color: #6A7067; line-height: 1.25; }
 .wa-body { padding: 10px; display: grid; gap: 8px; }
 .wa-b { max-width: 92%; padding: 9px 11px 5px; border-radius: 10px; font-size: var(--fs-wa); line-height: 1.5; overflow-wrap: anywhere; box-shadow: 0 1px 1px rgba(0,0,0,.06); }
 .wa-b.in { background: #fff; border-top-left-radius: 2px; justify-self: start; }
-.wa-b.out { background: #D9FDD3; border-top-right-radius: 2px; justify-self: end; }
 .wa-b b { font-weight: 600; }
 .wa-b time { display: block; text-align: right; font-size: var(--fs-wa-sm); color: #6A7067; margin-top: 2px; }
-.wa-link { margin-top: 6px; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,.04); font-size: var(--fs-wa-sm); }
-.wa-link i { width: 26px; height: 26px; border-radius: 6px; background: var(--brand); flex: none; display: grid; place-items: center; color: var(--on-brand); font-style: normal; font: 600 var(--fs-wa-sm)/1 var(--sans); }
-.wa-link b { display: block; font-size: var(--fs-wa); line-height: 1.3; }
-.wa-link small { display: block; color: #5E645B; font-size: var(--fs-wa-sm); }
-
-/* Lembrete e fechamento (camada do SobMedida) */
+.after { margin-top: 18px; text-align: center; font-size: var(--fs-sm); line-height: 1.5; color: var(--on-light-muted); }
 .dark { background: var(--black); color: var(--on-dark); }
 .dark .mono { color: var(--on-dark-muted); }
-.remind { padding-block: clamp(56px, 8vw, 104px) clamp(40px, 6vw, 72px); }
-.eyebrow { display: inline-flex; align-items: center; gap: 10px; }
-.eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--lime); }
-.remind h2 { margin-top: 14px; font-size: var(--fs-h2); line-height: 1.06; letter-spacing: -.028em; max-width: 760px; }
-.tl { margin: 40px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; position: relative; }
-.tl::before { content: ""; position: absolute; left: 14px; right: 14px; top: 13px; height: 2px; background: linear-gradient(90deg, rgba(241,242,240,.4), rgba(241,242,240,.12)); }
-.tl li { position: relative; min-width: 0; opacity: 0; transform: translateY(14px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
-.tl.in li { opacity: 1; transform: none; }
-.tl.in li:nth-child(2) { transition-delay: .15s; } .tl.in li:nth-child(3) { transition-delay: .3s; }
-.tl .dot { width: 28px; height: 28px; border-radius: 50%; background: var(--black); border: 2px solid var(--on-dark); display: grid; place-items: center; position: relative; z-index: 1; font: 500 var(--fs-xs)/1 var(--mono); }
-.tl li.auto .dot { background: var(--on-dark); color: var(--black); }
-.tl h3 { margin-top: 14px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font-size: var(--fs-lg); line-height: 1.3; letter-spacing: -.01em; }
-.tl h3 .mono { color: var(--on-dark-muted); letter-spacing: .12em; }
-.tl .wa-ui { margin-top: 14px; }
-@media (max-width: 860px) {
-  .tl { grid-template-columns: minmax(0, 1fr); gap: 26px; padding-left: 42px; }
-  .tl::before { left: 13px; right: auto; top: 14px; bottom: 14px; width: 2px; height: auto; background: linear-gradient(180deg, rgba(241,242,240,.4), rgba(241,242,240,.12)); }
-  .tl .dot { position: absolute; left: -42px; top: 0; }
-  .tl h3 { margin-top: 2px; }
-}
-.gain { margin-top: 40px; display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: baseline; justify-content: space-between; padding: 20px 22px; border-radius: 16px; background: rgba(241,242,240,.06); border: 1px solid rgba(241,242,240,.12); }
-.gain strong { font-size: var(--fs-h3); font-weight: 500; letter-spacing: -.02em; line-height: 1.2; }
-.gain p { font-size: var(--fs-sm); color: var(--on-dark-muted); line-height: 1.5; }
-
 .close { padding-block: clamp(48px, 7vw, 96px) clamp(56px, 8vw, 104px); border-top: 1px solid rgba(241,242,240,.1); }
 .close h2 { font-size: var(--fs-h2); line-height: 1.06; letter-spacing: -.03em; max-width: 860px; }
-.ctas { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.close { text-align: center; }
+.close-q { margin-inline: auto; font-size: var(--fs-h2); line-height: 1.1; letter-spacing: -.03em; max-width: 640px; }
+.ctas { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
 .ctas .btn { min-height: 52px; font-size: var(--fs-base); }
 .ctas .wa { fill: currentColor; }
-.backlink { margin-top: 26px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--on-dark-muted); font-size: var(--fs-sm); text-decoration: underline; text-decoration-color: rgba(241,242,240,.25); text-underline-offset: 4px; transition: color .3s; }
-.backlink:hover { color: var(--on-dark); }
-@media (max-width: 520px) { .ctas .btn { width: 100%; } }
-
-/* Aviso rápido */
+@media (max-width: 520px) {
+.ctas .btn { width: 100%; }
+}
 .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 70; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 12px; background: var(--black); color: var(--on-dark); font-size: var(--fs-sm); line-height: 1.4; box-shadow: 0 14px 30px -12px rgba(0,0,0,.4); transition: opacity .3s, transform .4s var(--ease); }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
-
 @media (max-width: 420px) {
-  .item { grid-template-columns: 76px minmax(0, 1fr); gap: 12px; }
-  .item .ph { width: 76px; }
-  .item h3 { font-size: var(--fs-lg); }
-  .terms strong { font-size: var(--fs-base); }
-  .sec .btn-ghost { font-size: var(--fs-sm); padding: 0 10px; gap: 6px; }
+.item { grid-template-columns: 76px minmax(0, 1fr); gap: 12px; }
+.item .ph { width: 76px; }
+.item h3 { font-size: var(--fs-lg); }
+.terms strong { font-size: var(--fs-base); }
+.sec .btn-ghost { font-size: var(--fs-sm); padding: 0 10px; gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-  .ok .check svg { stroke-dashoffset: 0; }
-  .tl li { opacity: 1; transform: none; }
+*, *::before, *::after { animation: none !important; transition: none !important; }
+.ok .check svg { stroke-dashoffset: 0; }
 }
 </style>
 </head>
@@ -341,10 +277,8 @@ p { margin: 0; }
 <main>
   <section class="intro" aria-labelledby="t-intro">
     <div class="wrap">
-      <p class="mono">Depois do preço</p>
       <h1 id="t-intro">Seu cliente aprova e paga o sinal <em>no mesmo botão</em>.</h1>
-      <p class="sub">O comprovante chega no seu WhatsApp. Teste como se fosse <span data-first>Maria</span>.</p>
-      <p class="you"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6.2v.1"/></svg><span><b>O preço quem define é você.</b> Aqui, <span class="num" data-total>R$ 1.400</span> de exemplo.</span></p>
+      <p class="sub">O cliente paga na sua chave Pix e o comprovante vai pro seu WhatsApp. Teste como se fosse <span data-first-art>a Maria</span>.</p>
     </div>
   </section>
 
@@ -356,26 +290,17 @@ p { margin: 0; }
       </div>
     </div>
     <div class="wrap stage">
-      <div class="col"><article class="q" id="card"></article><div id="ownerSlot"></div></div>
-      <aside class="guide" aria-label="Nota da demonstração"><div class="note" id="note"></div></aside>
+      <div class="col"><article class="q" id="card"></article><div id="ownerSlot"></div><p class="after">Se o cliente não responder, você recebe um lembrete pronto pra mandar.</p></div>
     </div>
   </section>
 
   <div class="dark">
-    <section class="wrap remind" aria-labelledby="t-rem">
-      <p class="mono eyebrow">Lembrete em um toque</p>
-      <h2 id="t-rem">Cliente sumiu? Você lembra em um toque.</h2>
-      <ol class="tl" id="tl"></ol>
-      <div class="gain"><strong>Você para de perder orçamento esquecido.</strong><p>Se <span data-first>Maria</span> aprovar, ela sai da lista.</p></div>
-    </section>
-
-    <section class="wrap close" aria-labelledby="t-close">
-      <h2 id="t-close">Do primeiro oi ao sinal no Pix, sem vai e volta.</h2>
+    <section class="wrap close" aria-label="Próximo passo">
+      <h2 class="close-q">Quer isso com o nome da sua loja?</h2>
       <div class="ctas">
         <a class="btn btn-lime" href="index.html#preco">Quero isso na minha empresa →</a>
         <a class="btn btn-line" id="waOwner" href="https://wa.me/5511978845738" target="_blank" rel="noopener noreferrer"><svg class="wa" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 0 0-5.6 9.8L1.5 14.5l3.3-.9A6.5 6.5 0 1 0 8 1.5z"/></svg>Falar no WhatsApp</a>
       </div>
-      <a class="backlink" href="demo.html" data-demo>← Voltar para a demo</a>
     </section>
   </div>
 </main>
@@ -389,7 +314,7 @@ p { margin: 0; }
   var str = function (v, max) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max || 80) : ''; };
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* Mesma paleta da demo: na URL, ?cor= é o índice (0 a 5); também aceita um hex */
+  // Cores de marca que a demo aceita.
   var palette = ['#1D4ED8', '#15803D', '#9F1239', '#B4471F', '#27272A', '#7C5A33'];
   function hexOf(v) {
     if (v == null || v === '') return '';
@@ -401,9 +326,10 @@ p { margin: 0; }
     return '#' + h.toUpperCase();
   }
 
-  /* Exemplo usado quando ninguém passou pela demo */
+  // Orçamento de exemplo, usado quando a pessoa abre esta página sem ter feito o pedido de teste.
   var EX = { codigo: '', empresa: '', cor: '', ramo: 'vidracaria', produto: 'Janela de correr', qtd: 2, medidas: '1.800 × 1.200 mm', opcoes: ['Alumínio', 'Preto', 'Temperado 8 mm'], cliente: { nome: 'Maria', whatsapp: '(19) 99999-0000' }, endereco: 'Rua das Acácias, 120 · Jardim Paulista · Campinas - SP', faixa: { min: 1080, max: 1710 }, criadoEm: '' };
 
+  // Os dados vêm do link (?empresa=&cor=&ramo=) ou do pedido de teste salvo no navegador. O nome da empresa nunca vem de visitas antigas.
   var saved = null, q = null, demoPrefs = null;
   try { saved = JSON.parse(localStorage.getItem('vao-demo-pedido') || 'null'); } catch (e) {}
   try { demoPrefs = JSON.parse(localStorage.getItem('vao-demo') || 'null'); } catch (e) {}
@@ -412,7 +338,7 @@ p { margin: 0; }
   var src = saved || EX;
 
   var D = {};
-  D.empresaTyped = str(q && q.get('empresa'), 40) || str(saved && saved.empresa, 40) || str(demoPrefs && demoPrefs.empresa, 40);
+  D.empresaTyped = str(q && q.get('empresa'), 40) || str(saved && saved.empresa, 40);
   D.empresa = D.empresaTyped || 'Vidraçaria Horizonte';
   D.cor = hexOf(q && q.get('cor')) || hexOf(saved && saved.cor) || hexOf(demoPrefs && demoPrefs.cor) || palette[0];
   var ini = D.empresa.split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase() || 'SE';
@@ -438,7 +364,7 @@ p { margin: 0; }
   if (isNaN(dt)) dt = new Date();
   D.sent = dt;
 
-  /* Cor da marca com contraste garantido (texto branco ou escuro no botão; tom legível sobre branco) */
+  // Escolho texto branco ou escuro para ficar legível sobre a cor da marca.
   function rgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
   function lum(c) { return c.map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }).reduce(function (a, v, i) { return a + v * [.2126, .7152, .0722][i]; }, 0); }
   function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
@@ -452,7 +378,6 @@ p { margin: 0; }
   root.setProperty('--brand-ink', 'rgb(' + ink.join(',') + ')');
   root.setProperty('--brand-wash', 'rgba(' + c.join(',') + ',.08)');
 
-  /* Formatos */
   var brl = function (n, cents) { return 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 }); };
   var addDays = function (d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; };
   var dm = function (d) { return d.getDate() + '/' + (d.getMonth() + 1); };
@@ -461,7 +386,6 @@ p { margin: 0; }
   var until = addDays(D.sent, 7);
   var units = D.qtd + (D.qtd === 1 ? ' unidade' : ' unidades');
 
-  /* "da janela", "do box"... para o lembrete soar natural */
   function subject() {
     var w = D.produto.split(' ')[0].toLowerCase();
     if (!w) return '';
@@ -469,7 +393,7 @@ p { margin: 0; }
     return (fem ? 'da ' : 'do ') + w;
   }
 
-  /* Foto do produto quando existe; senão, um desenho com as medidas na cor da marca */
+  // Foto do produto no cartão, escolhida pelo nome do produto.
   var IMG = { 'envidraçamento': 'balcony-glass', 'portão': 'gate', 'persiana': 'persiana', 'porta de madeira': 'porta-madeira', 'janela de correr': 'window-sliding', 'porta de correr': 'door-sliding', 'janela maxim-ar': 'window-awning', 'box para banheiro': 'bathroom-box', 'box': 'bathroom-box', 'porta de giro': 'door-swing', 'armário de cozinha': 'cozinha', 'guarda-roupa': 'guarda-roupa', 'painel de tv': 'painel-tv', 'gabinete de banheiro': 'gabinete', 'home office': 'home-office', 'closet': 'closet', 'cortina de tecido': 'cortina', 'persiana rolô': 'persiana-rolo', 'persiana horizontal': 'persiana-horizontal', 'double vision': 'double-vision', 'persiana romana': 'persiana-romana', 'cortina vertical': 'cortina-vertical' };
   function thumb() {
     var key = D.produto.toLowerCase(), f = IMG[key];
@@ -488,7 +412,7 @@ p { margin: 0; }
     check: '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M9 18.5l6 6L27 12"/></svg>'
   };
 
-  /* QR ilustrativo: padrão aleatório com os três quadrados de canto. Não é um código Pix e não abre em nenhum banco. */
+  // QR Code de mentira, só desenho. Não é um Pix de verdade e não abre em nenhum banco.
   function fakeQr(seed) {
     var N = 29, s = 0, i, x, y, d = '';
     for (i = 0; i < seed.length; i++) s = (s * 31 + seed.charCodeAt(i)) >>> 0;
@@ -505,9 +429,8 @@ p { margin: 0; }
     return '<svg viewBox="-1 -1 ' + (N + 2) + ' ' + (N + 2) + '" role="img" aria-label="QR Code ilustrativo, de exemplo"><path d="' + d + '" fill="#141614"/>' + fp(0, 0) + fp(N - 7, 0) + fp(0, N - 7) + '</svg>';
   }
 
-  /* Estado */
   var st = { view: 'quote', panel: '', adj: [], adjText: '', adjSent: false };
-  var card = $('card'), note = $('note');
+  var card = $('card');
 
   function top() {
     return '<div class="q-top"><div class="row"><div><p class="q-date">' + esc(longDate(D.sent)) + '</p>' +
@@ -550,6 +473,7 @@ p { margin: 0; }
         '<button type="button" class="btn btn-ghost" data-panel="ajuste" aria-expanded="' + (st.panel === 'ajuste') + '">' + ICON.edit + 'Pedir ajuste</button></div>' + panel + '</div></div>';
   }
 
+  // Código de exemplo, escrito de forma que ninguém confunda com um Pix real.
   var PIXCODE = 'EXEMPLO-SOBMEDIDA-' + D.codigo + '-NAO-E-UM-PIX-DE-VERDADE';
   function pixView() {
     return '<div class="view">' + top() +
@@ -564,15 +488,24 @@ p { margin: 0; }
         '<div class="sim"><button type="button" class="btn" data-go="pay"><span class="chip">Demo</span>Já paguei, enviar comprovante</button></div></div></div>';
   }
 
+  // WhatsApp do dono: uso o número informado na demo (?whats=) e, sem ele, o do SobMedida.
+  function ownerWa() {
+    var w = (q && (q.get('whats') || q.get('whatsapp'))) || (demoPrefs && demoPrefs.whats) || '', dg = String(w).replace(/[^0-9]/g, '');
+    if (dg.length === 10 || dg.length === 11) dg = '55' + dg;
+    if (dg.length < 12) dg = '5511978845738';
+    var msg = 'Oi! Aprovei o orçamento nº ' + D.codigo + ' e fiz o Pix do sinal de ' + brl(D.sinal, true) + '. Segue o comprovante.';
+    return 'https://wa.me/' + dg + '?text=' + encodeURIComponent(msg);
+  }
+  function openOwnerWa() { try { window.open(ownerWa(), '_blank', 'noopener'); } catch (e) {} }
   function paidAt() { var n = new Date(); return n < D.sent ? new Date(D.sent.getTime() + 3 * 60000) : n; }
   function doneView() {
     var now = paidAt();
     return '<div class="view">' + top() +
-      '<div class="ok"><div class="check">' + ICON.check + '</div><h2 tabindex="-1" id="okH">Orçamento aprovado!</h2>' +
-        '<p class="lead">Obrigado, ' + esc(D.first) + '. Agora é só enviar o comprovante do Pix para a ' + esc(D.empresa) + '.</p>' +
-        '<div class="receipt"><div class="paid"><span>Sinal via Pix</span><span>' + brl(D.sinal, true) + '</span></div>' +
+      '<div class="ok"><div class="check">' + ICON.check + '</div><h2 tabindex="-1" id="okH">Falta só enviar o comprovante</h2>' +
+        '<p class="lead">Obrigado, ' + esc(D.first) + '. Depois de fazer o Pix, envie o comprovante para a ' + esc(D.empresa) + '. Ela confere o pagamento e confirma com você.</p>' +
+        '<div class="receipt"><div class="paid"><span>Sinal a pagar no Pix</span><span>' + brl(D.sinal, true) + '</span></div>' +
         '<div><span>Na instalação</span><span>' + brl(D.resto, true) + '</span></div>' +
-        '<div><span>Aprovado em</span><span>' + dm(now) + ' às ' + hm(now) + '</span></div></div>' +
+        '<div><span>Pedido de aprovação em</span><span>' + dm(now) + ' às ' + hm(now) + '</span></div></div>' +
         '<button type="button" class="btn send' + (st.sent ? ' done' : '') + '" data-go="receipt"' + (st.sent ? ' disabled' : '') + '>' + (st.sent ? 'Comprovante enviado ✓' : ICON.wa + 'Enviar comprovante no WhatsApp') + '</button></div></div>';
   }
 
@@ -584,31 +517,18 @@ p { margin: 0; }
       '<p class="o-note">Você confere no extrato e combina a instalação.</p></div>';
   }
 
-  var NOTES = {
-    quote: ['1', 'O orçamento chega com a sua marca', 'Toque em <b>Aprovar e pagar sinal via Pix</b>, como se fosse ' + esc(D.first) + '.'],
-    pix: ['2', 'O sinal vai para a sua chave Pix', 'QR Code e copia e cola. Depois, ele envia o comprovante. Toque em <b>Já paguei</b>.'],
-    done: ['3', 'O comprovante chega no seu WhatsApp', 'Toque em <b>Enviar comprovante</b>. Você confere no extrato e combina a instalação.']
-  };
-  function renderNote() {
-    var n = NOTES[st.view] || NOTES.quote, idx = +n[0];
-    note.innerHTML = '<div class="top"><span class="chip">Demo · ' + idx + ' de 3</span><span class="dots" aria-hidden="true"><i class="' + (idx >= 1 ? 'on' : '') + '"></i><i class="' + (idx >= 2 ? 'on' : '') + '"></i><i class="' + (idx >= 3 ? 'on' : '') + '"></i></span></div>' +
-      '<div class="note-body"><h2>' + n[1] + '</h2><p>' + n[2] + '</p>' +
-      (st.view === 'done' ? '<button type="button" class="again" data-go="reset">Ver de novo</button>' : '') + '</div>';
-  }
-
+  // Desenho a tela atual do cartão (orçamento, Pix ou comprovante).
   function render(focusSel) {
     var html = st.view === 'pix' ? pixView() : st.view === 'done' ? doneView() : quoteView();
     card.innerHTML = html;
     $('ownerSlot').innerHTML = st.view === 'done' && st.sent ? ownerBlock() : '';
-    renderNote();
     if (focusSel) {
       var el = card.querySelector(focusSel);
       if (el) { el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); }
     }
   }
   function toCard() {
-    var one = getComputedStyle(document.querySelector('.stage')).gridTemplateColumns.split(' ').length < 2;
-    var r = (one ? document.querySelector('.guide') : card).getBoundingClientRect();
+    var r = card.getBoundingClientRect();
     if (r.top < 64 || r.top > innerHeight * .5) window.scrollTo({ top: scrollY + r.top - 76, behavior: reduce ? 'auto' : 'smooth' });
   }
 
@@ -621,6 +541,7 @@ p { margin: 0; }
     try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, fail); else fail(); } catch (e) { fail(); }
   }
 
+  // Todos os botões do cartão usam data-go e passam por aqui.
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var go = b.getAttribute('data-go'), pn = b.getAttribute('data-panel'), adj = b.getAttribute('data-adj');
@@ -638,10 +559,10 @@ p { margin: 0; }
     }
     if (!go) return;
     if (go === 'pix') { st.view = 'pix'; st.panel = ''; render('#pixH'); toCard(); }
-    else if (go === 'quote' || go === 'reset') { st.view = 'quote'; st.sent = false; render('.cta'); toCard(); }
+    else if (go === 'quote') { st.view = 'quote'; st.sent = false; render('.cta'); toCard(); }
     else if (go === 'receipt') {
-      st.sent = true; render();
-      toast('Demo: na sua empresa, abre o WhatsApp de vocês com a mensagem pronta.');
+      openOwnerWa(); st.sent = true; render();
+      toast('Abrimos o WhatsApp com a mensagem pronta. Anexe o comprovante e envie.');
       var ow = $('owner'); if (ow) ow.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
     }
     else if (go === 'copy') {
@@ -651,7 +572,7 @@ p { margin: 0; }
         setTimeout(function () { if (b.isConnected) { b.textContent = 'Copiar código Pix'; b.classList.remove('done'); } }, 2400);
       });
     }
-    else if (go === 'pay') { st.view = 'done'; st.sent = false; render('#okH'); toCard(); }
+    else if (go === 'pay') { openOwnerWa(); st.view = 'done'; st.sent = false; render('#okH'); toCard(); }
     else if (go === 'adjSend') {
       var t = $('adjT'); st.adjText = t ? str(t.value, 200) : '';
       if (!st.adj.length && !st.adjText) { $('adjErr').textContent = 'Escolha uma opção ou escreva o que quer mudar.'; return; }
@@ -660,41 +581,19 @@ p { margin: 0; }
   });
   card.addEventListener('input', function (e) { if (e.target.id === 'adjT') { st.adjText = e.target.value; var er = $('adjErr'); if (er) er.textContent = ''; } });
 
-  /* Textos fixos com os dados do pedido */
+  // Textos fixos da página com os dados do pedido.
   document.querySelectorAll('[data-co]').forEach(function (el) { el.textContent = D.empresa; });
   document.querySelectorAll('[data-co-or]').forEach(function (el) { el.textContent = D.empresaTyped || 'sua empresa'; });
   document.querySelectorAll('[data-ini]').forEach(function (el) { el.textContent = D.ini; });
+  document.querySelectorAll('[data-first-art]').forEach(function (el) { el.textContent = D.first === 'Maria' ? 'a Maria' : D.first; });
   document.querySelectorAll('[data-first]').forEach(function (el) { el.textContent = D.first; });
   document.querySelectorAll('[data-total]').forEach(function (el) { el.textContent = brl(D.total); });
   document.querySelectorAll('[data-range]').forEach(function (el) { el.textContent = brl(D.min) + ' a ' + brl(D.max); });
   document.title = D.empresa + ' · Orçamento nº ' + D.codigo;
-  /* Voltar para a demo mantendo os parâmetros */
   document.querySelectorAll('[data-demo]').forEach(function (a) { a.href = 'demo.html' + location.search; });
-  /* WhatsApp do SobMedida com a empresa citada */
-  var wa = $('waOwner');
-  var txt = D.empresaTyped ? 'Olá! Sou da ' + D.empresaTyped + '. Vi o orçamento com aprovação e sinal no Pix do SobMedida e quero isso na minha empresa.'
-                           : 'Olá! Vi o orçamento com aprovação e sinal no Pix do SobMedida e quero isso na minha empresa.';
-  wa.href = 'https://wa.me/5511978845738?text=' + encodeURIComponent(txt);
 
-  /* Linha do tempo do lembrete */
-  var sub = subject(), d2 = addDays(D.sent, 2), d5 = addDays(D.sent, 5);
-  var chat = function (when, body) {
-    return '<div class="wa-ui"><div class="wa-top"><span class="av">' + esc(D.ini) + '</span><div><b>' + esc(D.empresa) + '</b><small>para ' + esc(D.first) + ' · ' + when + '</small></div></div><div class="wa-body">' + body + '</div></div>';
-  };
-  var linkCard = '<span class="wa-link"><i>' + esc(D.ini) + '</i><span><b>Orçamento nº ' + esc(D.codigo) + '</b><small>' + brl(D.total, true) + ' · ver e aprovar</small></span></span>';
-  $('tl').innerHTML =
-    '<li><span class="dot" aria-hidden="true">0</span><h3><span class="mono">Dia 0</span>Você envia o orçamento</h3>' +
-      chat(dm(D.sent), '<div class="wa-b out">Oi, ' + esc(D.first) + '! Seu orçamento está pronto. Dá para aprovar e pagar o sinal por aqui:' + linkCard + '<time>' + hm(D.sent) + ' ✓✓</time></div>') + '</li>' +
-    '<li class="auto"><span class="dot" aria-hidden="true">2</span><h3><span class="mono">Dia 2</span>Sem resposta? Entra no e-mail da manhã</h3>' +
-      '<div class="wa-ui"><div class="wa-top"><span class="av sm">@</span><div><b>Orçamentos sem resposta</b><small>e-mail para ' + esc(D.empresa) + ' · ' + dm(d2) + '</small></div></div><div class="wa-body">' +
-        '<div class="ml-row"><span><b>' + esc(D.first) + '</b> · ' + esc(D.produto) + '<small>Nº ' + esc(D.codigo) + ' · enviado há 2 dias</small></span><span class="ml-go">' + ICON.wa + 'Lembrar no WhatsApp</span></div></div></div></li>' +
-    '<li><span class="dot" aria-hidden="true">→</span><h3><span class="mono">Um toque</span>O lembrete sai pronto</h3>' +
-      chat(dm(d2), '<div class="wa-b out">Oi, ' + esc(D.first) + '! Seu orçamento ' + esc(sub) + ' vale até ' + dm(until) + '. Quer aprovar ou tirar alguma dúvida?' + linkCard + '<time>' + hm(D.sent) + ' ✓✓</time></div>') + '</li>';
-  var tl = $('tl');
-  if ('IntersectionObserver' in window && !reduce) {
-    var io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) { tl.classList.add('in'); io.disconnect(); } }); }, { rootMargin: '0px 0px -10% 0px' });
-    io.observe(tl);
-  } else tl.classList.add('in');
+  var wa = $('waOwner');
+  wa.href = 'https://wa.me/5511978845738?text=' + encodeURIComponent(D.empresaTyped ? 'Olá! Sou da ' + D.empresaTyped + '. Vi o orçamento do SobMedida e quero isso na minha empresa.' : 'Olá! Vi o orçamento do SobMedida e quero isso na minha empresa.');
 
   render();
 })();
