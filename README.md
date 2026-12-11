@@ -1,6 +1,6 @@
-# SobMedida
+# Medida Já
 
-Página de vendas, demo e orçamento de exemplo do SobMedida para empresas de esquadrias, planejados e cortinas.
+Página de vendas, demo e orçamento de exemplo do Medida Já para empresas de esquadrias, planejados e cortinas.
 
 ## Pastas
 

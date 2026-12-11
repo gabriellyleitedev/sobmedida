@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SobMedida Demo</title>
+<title>Medida Já Demo</title>
 <link rel="icon" href="img/icone.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -355,7 +355,7 @@ textarea.line-in { display: block; max-width: 560px; font-size: var(--fs-base); 
 
 <header class="bar" id="bar">
   <div class="wrap bar-in">
-    <a class="logo" href="index.html" aria-label="SobMedida, demonstração"><svg class="mk" viewBox="0 0 30 30" aria-hidden="true"><path class="c" d="M2 10V2h8M28 20v8h-8"/><path class="g" d="M20 2h8v8M10 28H2v-8"/></svg><span class="s">sob</span><span class="m">medida</span><small>Demo</small></a>
+    <a class="logo" href="index.html" aria-label="Medida Já, demonstração"><svg class="mk" viewBox="0 0 30 30" aria-hidden="true"><path class="c" d="M2 10V2h8M28 20v8h-8"/><path class="g" d="M20 2h8v8M10 28H2v-8"/></svg><span class="s">medida</span><span class="m">já</span><small>Demo</small></a>
     <div class="ctl" id="ctl">
       <div class="name-f">
         <label for="company">Sua empresa:</label>
@@ -397,7 +397,7 @@ textarea.line-in { display: block; max-width: 560px; font-size: var(--fs-base); 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); };
   var $ = function (id) { return document.getElementById(id); };
   var digits = function (v) { return String(v || '').replace(/\D/g, ''); };
-  // Textos e números fixos: opção "não sei" e o WhatsApp do SobMedida.
+  // Textos e números fixos: opção "não sei" e o WhatsApp do Medida Já.
   var HELP = 'Não sei, quero ajuda';
   var MY_WA = '5511978845738';
 
@@ -527,7 +527,7 @@ textarea.line-in { display: block; max-width: 560px; font-size: var(--fs-base); 
 
   // Registro na planilha do Google: uma visita por sessão e cada pedido de teste concluído. Teste local não entra.
   var WEBHOOK = 'https://script.google.com/macros/s/AKfycbw7v2QOQLvGFR01TZJ7jugzcyRss1YyRfuf8teMravFAaQLccs57zvKjgZmbcbG_oLE/exec';
-  var LOG_EMPRESA = 'SobMedida · demo do site';
+  var LOG_EMPRESA = 'Medida Já · demo do site';
   function isLocal() { var h = location.hostname; return location.protocol === 'file:' || !h || h === 'localhost' || h === '127.0.0.1' || h === '[::1]'; }
   function device() { try { return matchMedia('(max-width: 768px)').matches ? 'Celular' : 'Computador'; } catch (e) { return ''; } }
   function campaign() {
@@ -552,7 +552,7 @@ textarea.line-in { display: block; max-width: 560px; font-size: var(--fs-base); 
   function recordVisit() {
     try {
       if (isLocal()) return;
-      try { if (sessionStorage.getItem('visita:sobmedida-demo')) return; sessionStorage.setItem('visita:sobmedida-demo', '1'); } catch (e) {}
+      try { if (sessionStorage.getItem('visita:medida-ja-demo')) return; sessionStorage.setItem('visita:medida-ja-demo', '1'); } catch (e) {}
       sendRow({ Aba: 'Visitas', Dispositivo: device(), Origem: document.referrer || 'Link direto', 'Empresa digitada': company.value.trim(), Ramo: R().label });
     } catch (e) {}
   }
@@ -976,7 +976,7 @@ textarea.line-in { display: block; max-width: 560px; font-size: var(--fs-base); 
       '</div><div class="quick-cta"><p><b>Não sabe a medida?</b> Mande uma foto e seu WhatsApp, em 30 segundos.</p><button type="button" class="s-btn ghost" data-go="quick">Pedido rápido →</button></div></div></section>' +
       '<footer class="s-foot"><div class="wrap f-top">' +
         '<div><p class="f-brand"><span class="s-mark">' + esc((initials(companyName()) || 'SE').slice(0, 2)) + '</span><span data-co>' + esc(companyName()) + '</span></p><p class="f-about">' + esc(r.about) + '</p><button type="button" class="f-btn" data-prod="0">Solicitar orçamento</button></div>' +
-        '</div><div class="wrap f-bot"><span>© ' + new Date().getFullYear() + ' <span data-co>' + esc(companyName()) + '</span></span><a class="made" href="index.html">Feito com SobMedida</a></div></footer>' +
+        '</div><div class="wrap f-bot"><span>© ' + new Date().getFullYear() + ' <span data-co>' + esc(companyName()) + '</span></span><a class="made" href="index.html">Feito com Medida Já</a></div></footer>' +
     '</div>';
   }
 
@@ -1104,7 +1104,7 @@ textarea.line-in { display: block; max-width: 560px; font-size: var(--fs-base); 
           '<div class="wa-ui"><div class="wa-top"><span class="av cli">' + cliIni + '</span><div><b>' + esc(st.nameC.trim()) + '</b><small>' + esc(st.phone) + '</small></div></div><div class="wa-thread"><div class="wa-b">' + orderHtml() + '<time>agora</time></div></div></div></div></div>';
   }
   function doneCtas(name) {
-    var wa = 'https://wa.me/' + MY_WA + '?text=' + encodeURIComponent('Olá! Sou da ' + name + '. Testei o SobMedida e quero ver como fica o link de orçamento na minha empresa.');
+    var wa = 'https://wa.me/' + MY_WA + '?text=' + encodeURIComponent('Olá! Sou da ' + name + '. Testei o Medida Já e quero ver como fica o link de orçamento na minha empresa.');
     return '<div class="done-ctas"><p>O link fica com o nome, a cor e os produtos da <span data-co>' + esc(name) + '</span>.</p>' +
         '<a class="btn btn-lime" href="index.html#preco">Quero isso na minha empresa →</a>' +
         '<a class="btn btn-line" href="' + esc(wa) + '" target="_blank" rel="noopener">' + WA_ICO + 'Falar no WhatsApp</a>' +

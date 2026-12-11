@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SobMedida Orçamento</title>
+<title>Medida Já Orçamento</title>
 <meta name="description" content="O orçamento que o seu cliente recebe: aprovação e sinal no Pix no mesmo botão, com lembrete automático no WhatsApp.">
 <link rel="icon" href="img/icone.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -268,7 +268,7 @@ p { margin: 0; }
 
 <header class="bar">
   <div class="wrap bar-in">
-    <a class="logo" href="index.html" aria-label="SobMedida, página inicial"><svg class="mk" viewBox="0 0 30 30" aria-hidden="true"><path class="c" d="M2 10V2h8M28 20v8h-8"/><path class="g" d="M20 2h8v8M10 28H2v-8"/></svg><span class="s">sob</span><span class="m">medida</span><span class="chip">Demo</span></a>
+    <a class="logo" href="index.html" aria-label="Medida Já, página inicial"><svg class="mk" viewBox="0 0 30 30" aria-hidden="true"><path class="c" d="M2 10V2h8M28 20v8h-8"/><path class="g" d="M20 2h8v8M10 28H2v-8"/></svg><span class="s">medida</span><span class="m">já</span><span class="chip">Demo</span></a>
     <p class="bar-mid"><a href="demo.html" data-demo>← Demo</a> &nbsp;/&nbsp; O orçamento que o seu cliente recebe</p>
     <a class="btn btn-lime" href="index.html#preco"><span class="long">Quero isso na minha empresa</span><span class="short">Quero isso</span></a>
   </div>
@@ -474,7 +474,7 @@ p { margin: 0; }
   }
 
   // Código de exemplo, escrito de forma que ninguém confunda com um Pix real.
-  var PIXCODE = 'EXEMPLO-SOBMEDIDA-' + D.codigo + '-NAO-E-UM-PIX-DE-VERDADE';
+  var PIXCODE = 'EXEMPLO-MEDIDAJA-' + D.codigo + '-NAO-E-UM-PIX-DE-VERDADE';
   function pixView() {
     return '<div class="view">' + top() +
       '<div class="pix"><div style="text-align:left"><button type="button" class="back" data-go="quote">← Voltar ao orçamento</button></div>' +
@@ -488,7 +488,7 @@ p { margin: 0; }
         '<div class="sim"><button type="button" class="btn" data-go="pay"><span class="chip">Demo</span>Já paguei, enviar comprovante</button></div></div></div>';
   }
 
-  // WhatsApp do dono: uso o número informado na demo (?whats=) e, sem ele, o do SobMedida.
+  // WhatsApp do dono: uso o número informado na demo (?whats=) e, sem ele, o do Medida Já.
   function ownerWa() {
     var w = (q && (q.get('whats') || q.get('whatsapp'))) || (demoPrefs && demoPrefs.whats) || '', dg = String(w).replace(/[^0-9]/g, '');
     if (dg.length === 10 || dg.length === 11) dg = '55' + dg;
@@ -593,7 +593,7 @@ p { margin: 0; }
   document.querySelectorAll('[data-demo]').forEach(function (a) { a.href = 'demo.html' + location.search; });
 
   var wa = $('waOwner');
-  wa.href = 'https://wa.me/5511978845738?text=' + encodeURIComponent(D.empresaTyped ? 'Olá! Sou da ' + D.empresaTyped + '. Vi o orçamento do SobMedida e quero isso na minha empresa.' : 'Olá! Vi o orçamento do SobMedida e quero isso na minha empresa.');
+  wa.href = 'https://wa.me/5511978845738?text=' + encodeURIComponent(D.empresaTyped ? 'Olá! Sou da ' + D.empresaTyped + '. Vi o orçamento do Medida Já e quero isso na minha empresa.' : 'Olá! Vi o orçamento do Medida Já e quero isso na minha empresa.');
 
   render();
 })();
